@@ -1,0 +1,142 @@
+<title>TriSpray Curvature Tuner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design tool for one product shape
+   IDEA a pharmacy-label product sheet: the spray bottle shown as a drawn sample with its spec
+   PICTURE live 3D sample you can turn, plus a side section with the real bottle inside it
+   COLOUR white ground, emerald for the shape, pale pink control block, red for collisions
+   TYPE Schibsted Grotesk 800 + Schibsted Grotesk
+   LAYOUT laptop: 3D | section | controls in one row; phone: title, 3D, section, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mute:light-dark(#4d5a54,#a3b5ac);--em:light-dark(#00a86b,#2bd391);--pink:light-dark(#ffd6e0,#3a1a24);--rule:light-dark(#dfe6e2,#1d3a2d);--bad:light-dark(#d8342a,#ff6b5e);--panel:light-dark(#f4f7f5,#0a2118)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1400px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(30px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.lede{color:var(--mute);margin:0 0 18px;max-width:62ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-bottom:18px}
+.stat{background:var(--bg);padding:10px 14px}
+.stat b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.bad b{color:var(--bad)}.stat.ok b{color:var(--em)}
+.grid{display:grid;gap:18px;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,1fr)}
+.view{position:relative;height:min(72vh,640px);min-height:420px;background:var(--panel);border:1px solid var(--rule)}
+.view canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;cursor:grab}
+.cap{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.sec{position:relative;height:min(72vh,640px);min-height:420px;border:1px solid var(--rule)}
+.sec svg{position:absolute;inset:0;width:100%;height:100%}
+.sec text{font:13px "Schibsted Grotesk",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.ctl{background:var(--pink);padding:18px;display:flex;flex-direction:column;gap:14px;align-self:start}
+.row label{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.row label output{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:800}
+.row small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--em);background:transparent}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px "Schibsted Grotesk",sans-serif;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+pre{margin:0;background:var(--bg);border:1px solid var(--rule);padding:10px 12px;font:14px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+@media(max-width:1100px){.grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}.ctl{grid-column:1/-1}}
+@media(max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}.view{height:62vh;min-height:360px}.sec{height:420px}}
+</style>
+
+<div class="band">
+  <h1>TriSpray S curvature</h1>
+  <p class="lede">Drag the sliders and the sample updates. Drag the 3D view to turn it. The section shows the real bottle (Ø39.7) inside a 2 mm wall, so you can see when a curve gets too tight.</p>
+  <div class="stats">
+    <div class="stat"><b id="sBase">–</b><span>Base width</span></div>
+    <div class="stat"><b id="sMax">–</b><span id="sMaxL">Widest</span></div>
+    <div class="stat"><b id="sTop">–</b><span>Top width</span></div>
+    <div class="stat"><b id="sDrop">–</b><span>Top slant</span></div>
+    <div class="stat" id="fitBox"><b id="sFit">–</b><span id="sFitL">Bottle clearance</span></div>
+  </div>
+  <div class="grid">
+    <div class="view" id="view"><div class="cap">Nozzle corner faces right</div></div>
+    <div class="sec" id="sec"></div>
+    <div class="ctl">
+      <div class="row"><label for="curve">Curve <output id="oCurve"></output></label><input id="curve" type="range" min="1" max="4" step="0.05"><small>1 is a straight taper. Higher keeps the body full and eases in near the top.</small></div>
+      <div class="row"><label for="belly">Belly <output id="oBelly"></output></label><input id="belly" type="range" min="0" max="0.12" step="0.005"><small>Bulges the middle outward.</small></div>
+      <div class="row"><label for="width">Base width <output id="oWidth"></output></label><input id="width" type="range" min="48" max="72" step="0.5"></div>
+      <div class="row"><label for="top">Top width <output id="oTop"></output></label><input id="top" type="range" min="0.6" max="1" step="0.01"><small>As a share of the base width.</small></div>
+      <div class="row"><label for="drop">Top slant <output id="oDrop"></output></label><input id="drop" type="range" min="0" max="16" step="0.5"></div>
+      <div class="btns"><button data-p="now">Current</button><button data-p="more">More curve</button><button data-p="barrel">Barrel</button><button data-p="fits">Fits bottle</button></div>
+      <pre id="code"></pre>
+      <div class="btns"><button id="copy">Copy values for the script</button></div>
+      <p class="note" id="copyNote" hidden></p>
+    </div>
+  </div>
+  <p class="note">Values go at the top of <code>TriSpraySilhouette.py</code>. The edges here are rounded R3 at the base and R4 at the top, and the nozzle is the 6 × 4 mm opening at 176 mm, all as in the script. Bottle position and heights are from TriSprayWorksLikeS (bottle body from z 45.9 to 142.4, axis 6 mm toward the nozzle).</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const H=200,CORNER_R=22,CROWN=1.5,BASE_R=3,TOP_R=4,NZ=176.15,NW=6,NH=4,NR=1.5;
+const B={x:6,r:39.7/2,z0:45.9,z1:142.4,wall:2,clr:0.3};
+const PRESETS={now:{curve:1.7,belly:0,width:56,top:0.8,drop:6},more:{curve:2.6,belly:0.03,width:58,top:0.72,drop:8},barrel:{curve:2,belly:0.07,width:54,top:0.82,drop:6},fits:{curve:2.2,belly:0.02,width:63,top:0.8,drop:6}};
+let P={...PRESETS.now};
+try{const s=JSON.parse(localStorage.getItem('trispray-p')||'null');if(s)P={...P,...s}}catch(e){}
+const U=[0,1,2].map(j=>[Math.cos(j*2*Math.PI/3),Math.sin(j*2*Math.PI/3)]);
+function tri(rv){const V=U.map(u=>[rv*u[0],rv*u[1]]);const s=CROWN;let C=[],rf=0;for(let j=0;j<3;j++){const A=V[j],Bv=V[(j+1)%3];const M=[(A[0]+Bv[0])/2,(A[1]+Bv[1])/2];const ml=Math.hypot(...M);const n=[M[0]/ml,M[1]/ml];const c=Math.hypot(A[0]-Bv[0],A[1]-Bv[1]);rf=(c*c/4+s*s)/(2*s);C.push([M[0]-n[0]*(rf-s),M[1]-n[1]*(rf-s)])}return[C,rf]}
+function unwrap(a0,a1){while(a1<a0)a1+=2*Math.PI;while(a1-a0>2*Math.PI)a1-=2*Math.PI;return a1}
+function outline(rv,step){const[C,rf]=tri(rv);const q=CORNER_R,rfi=rf-CORNER_R;if(rv/2+CROWN<=CORNER_R+1)return null;const Pt=[];for(let j=0;j<3;j++){const u=U[j],[cx,cy]=C[j];const b=u[0]*cx+u[1]*cy;const t=b+Math.sqrt(b*b-(cx*cx+cy*cy)+rfi*rfi);Pt.push([t*u[0],t*u[1]])}const pts=[];for(let j=0;j<3;j++){const pj=Pt[j],ca=C[(j+2)%3],cb=C[j];let a0=Math.atan2(pj[1]-ca[1],pj[0]-ca[0]),a1=unwrap(a0,Math.atan2(pj[1]-cb[1],pj[0]-cb[0]));let n=Math.max(2,Math.ceil(q*(a1-a0)/step));for(let k=0;k<n;k++){const th=a0+(a1-a0)*k/n;pts.push([pj[0]+q*Math.cos(th),pj[1]+q*Math.sin(th)])}const pk=Pt[(j+1)%3],rr=rfi+q;let b0=Math.atan2(pj[1]-cb[1],pj[0]-cb[0]),b1=unwrap(b0,Math.atan2(pk[1]-cb[1],pk[0]-cb[0]));n=Math.max(2,Math.ceil(rr*(b1-b0)/step));for(let k=0;k<n;k++){const th=b0+(b1-b0)*k/n;pts.push([cb[0]+rr*Math.cos(th),cb[1]+rr*Math.sin(th)])}}return pts}
+function solveRv(w){let lo=10,hi=120;for(let i=0;i<40;i++){const m=(lo+hi)/2;const o=outline(m,1.5);const ww=o?2*Math.max(...o.map(p=>Math.abs(p[1]))):0;if(ww<w)lo=m;else hi=m}return(lo+hi)/2}
+const scale=z=>{const t=Math.min(Math.max(z/H,0),1);return 1-(1-P.top)*t**P.curve+P.belly*Math.sin(Math.PI*t)};
+let OUT=[],NRM=[],XMIN=0,XMAX=0;
+function setOutline(){OUT=outline(solveRv(P.width),1.0);const n=OUT.length;NRM=OUT.map((p,i)=>{const a=OUT[(i+n-1)%n],b=OUT[(i+1)%n];const tx=b[0]-a[0],ty=b[1]-a[1],l=Math.hypot(tx,ty);return[ty/l,-tx/l]});XMIN=Math.min(...OUT.map(p=>p[0]));XMAX=Math.max(...OUT.map(p=>p[0]))}
+const topZ=x=>{const s=scale(H),x0=XMIN*s,x1=XMAX*s;return H-P.drop*(x1-x)/(x1-x0)};
+function colTop(x){let z=H;for(let i=0;i<8;i++)z=topZ(scale(z)*x);return z}
+function buildGeo(){const n=OUT.length,FA=8,MID=60;const pos=[];const tops=OUT.map(p=>colTop(p[0]));const rows=[];for(let k=0;k<=FA;k++)rows.push(['b',k/FA*Math.PI/2]);for(let k=1;k<MID;k++)rows.push(['m',k/MID]);for(let k=FA;k>=0;k--)rows.push(['t',k/FA*Math.PI/2]);
+for(const[ty,v]of rows){for(let i=0;i<n;i++){const zt=tops[i];let z,d;if(ty=='b'){z=BASE_R*(1-Math.cos(v));d=BASE_R-BASE_R*Math.sin(v)}else if(ty=='t'){z=zt-TOP_R*(1-Math.cos(v));d=TOP_R-TOP_R*Math.sin(v)}else{z=BASE_R+(zt-TOP_R-BASE_R)*v;d=0}const s=scale(z);pos.push(s*OUT[i][0]-d*NRM[i][0],s*OUT[i][1]-d*NRM[i][1],z)}}
+const R=rows.length,idx=[];for(let k=0;k<R-1;k++)for(let i=0;i<n;i++){const a=k*n+i,b=k*n+(i+1)%n,c=(k+1)*n+(i+1)%n,d=(k+1)*n+i;idx.push(a,b,c,a,c,d)}
+const cb=pos.length/3;pos.push(0,0,0);for(let i=0;i<n;i++)idx.push(cb,(i+1)%n,i);const ct=pos.length/3;pos.push(0,0,topZ(0));const L=(R-1)*n;for(let i=0;i<n;i++)idx.push(ct,L+i,L+(i+1)%n);
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
+function nozzle(){const sh=new THREE.Shape(),w=NW/2,h=NH/2,r=NR;sh.moveTo(-w+r,-h);sh.lineTo(w-r,-h);sh.quadraticCurveTo(w,-h,w,-h+r);sh.lineTo(w,h-r);sh.quadraticCurveTo(w,h,w-r,h);sh.lineTo(-w+r,h);sh.quadraticCurveTo(-w,h,-w,h-r);sh.lineTo(-w,-h+r);sh.quadraticCurveTo(-w,-h,-w+r,-h);const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,8),new THREE.MeshBasicMaterial({color:0x1b1f1d}));m.rotation.set(Math.PI/2,Math.PI/2,0);return m}
+// three.js scene
+const view=document.getElementById('view');let renderer=null,scene,cam,mesh,noz,ctrls;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));view.prepend(renderer.domElement);
+scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(28,1,1,3000);cam.up.set(0,0,1);cam.position.set(330,-420,260);
+scene.add(new THREE.HemisphereLight(0xffffff,0x9aa39f,0.95));const dl=new THREE.DirectionalLight(0xffffff,0.85);dl.position.set(-200,-300,500);scene.add(dl);const dl2=new THREE.DirectionalLight(0xffffff,0.35);dl2.position.set(300,200,100);scene.add(dl2);
+mesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:0xecebe6,roughness:0.75,side:THREE.DoubleSide}));scene.add(mesh);noz=nozzle();scene.add(noz);
+ctrls=new THREE.OrbitControls(cam,renderer.domElement);ctrls.target.set(0,0,100);ctrls.enableDamping=true;ctrls.enablePan=false;ctrls.minDistance=250;ctrls.maxDistance=900;
+const fit=()=>{const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};const roV=new ResizeObserver(fit);roV.observe(view);fit();
+const loop=()=>{ctrls.update();renderer.render(scene,cam);requestAnimationFrame(loop)};loop()}catch(e){view.insertAdjacentHTML('beforeend','<p class="cap" style="top:10px">3D view needs WebGL; the section and numbers still work.</p>')}
+// section + fit
+const sec=document.getElementById('sec');
+function distOut(cx,cy,s){let best=1e9;const n=OUT.length;for(let i=0;i<n;i++){const a=OUT[i],b=OUT[(i+1)%n];const ax=a[0]*s,ay=a[1]*s,bx=b[0]*s,by=b[1]*s;const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=((cx-ax)*dx+(cy-ay)*dy)/L;t=Math.max(0,Math.min(1,t));best=Math.min(best,Math.hypot(cx-ax-t*dx,cy-ay-t*dy))}return best}
+function clearance(){let worst=1e9,at=0;for(let z=B.z0;z<=B.z1;z+=2){const g=distOut(B.x,0,scale(z))-B.r-B.wall;if(g<worst){worst=g;at=z}}return[worst,at]}
+function drawSec(){const W=sec.clientWidth,Hh=sec.clientHeight;const m={l:46,r:16,t:20,b:28};const zs=[];for(let z=0;z<=H;z+=2)zs.push(z);const xr=Math.max(...zs.map(z=>XMAX*scale(z))),xl=Math.min(...zs.map(z=>XMIN*scale(z)));const k=Math.min((W-m.l-m.r)/(xr-xl),(Hh-m.t-m.b)/(H+4));const ox=m.l+((W-m.l-m.r)-(xr-xl)*k)/2-xl*k,oy=Hh-m.b;const X=x=>ox+x*k,Y=z=>oy-z*k;
+const front=zs.map(z=>[XMAX*scale(z),Math.min(z,topZ(XMAX*scale(z)))]);const back=zs.map(z=>[XMIN*scale(z),Math.min(z,topZ(XMIN*scale(z)))]);
+const outer='M'+back.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('L')+'L'+X(XMAX*scale(H)).toFixed(1)+','+Y(topZ(XMAX*scale(H))).toFixed(1)+'L'+front.slice().reverse().map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('L')+'Z';
+const inF=zs.filter(z=>z>B.z0-8&&z<B.z1+12).map(z=>{const s=scale(z);return[X(XMAX*s-B.wall),X(XMIN*s+B.wall),Y(z)]});
+const[g]=clearance();const bad=g<B.clr;const col=bad?'var(--bad)':'var(--mute)';
+const ticks=[0,50,100,150,200].map(z=>`<line x1="${m.l-6}" x2="${m.l-2}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--mute)"/><text x="${m.l-10}" y="${Y(z)+4}" text-anchor="end">${z}</text>`).join('');
+sec.innerHTML=`<svg viewBox="0 0 ${W} ${Hh}"><path d="${outer}" fill="color-mix(in srgb,var(--em) 14%,transparent)" stroke="var(--em)" stroke-width="2"/>
+<polyline points="${inF.map(p=>p[0]+','+p[2]).join(' ')}" fill="none" stroke="var(--em)" stroke-dasharray="3 3"/><polyline points="${inF.map(p=>p[1]+','+p[2]).join(' ')}" fill="none" stroke="var(--em)" stroke-dasharray="3 3"/>
+<rect x="${X(B.x-B.r)}" y="${Y(B.z1)}" width="${2*B.r*k}" height="${(B.z1-B.z0)*k}" rx="${6*k}" fill="none" stroke="${col}" stroke-width="${bad?2:1.5}"/>
+<rect x="${X(B.x-13.6)}" y="${Y(159.2)}" width="${27.2*k}" height="${(159.2-B.z1)*k}" fill="none" stroke="var(--mute)"/><rect x="${X(B.x-7.8)}" y="${Y(183.6)}" width="${15.6*k}" height="${24.5*k}" fill="none" stroke="var(--mute)"/>
+<rect x="${X(XMAX*scale(NZ))-3}" y="${Y(NZ+2)}" width="4" height="${4*k}" fill="var(--ink)"/>
+${ticks}<text x="${X(B.x)}" y="${Y((B.z0+B.z1)/2)}" text-anchor="middle">bottle</text><text x="${X(XMAX*scale(NZ))-8}" y="${Y(NZ)+4}" text-anchor="end">nozzle</text><text x="${W-m.r}" y="${Hh-8}" text-anchor="end">section, nozzle → right (mm)</text></svg>`}
+const roS=new ResizeObserver(drawSec);roS.observe(sec);
+// ui
+const ids=['curve','belly','width','top','drop'];const fmt={curve:v=>v.toFixed(2),belly:v=>(v*100).toFixed(1)+'%',width:v=>v.toFixed(1)+' mm',top:v=>Math.round(v*100)+'%',drop:v=>v.toFixed(1)+' mm'};
+let lastW=null;
+function update(){for(const id of ids){document.getElementById('o'+id[0].toUpperCase()+id.slice(1)).textContent=fmt[id](P[id])}
+if(lastW!==P.width){setOutline();lastW=P.width}
+if(mesh){mesh.geometry.dispose();mesh.geometry=buildGeo();noz.position.set(XMAX*scale(NZ)+0.15,0,NZ)}
+let mx=0,mz=0;for(let z=0;z<=H;z+=1){const s=scale(z);if(s>mx){mx=s;mz=z}}
+document.getElementById('sBase').textContent=P.width.toFixed(1)+' mm';document.getElementById('sMax').textContent=(P.width*mx).toFixed(1)+' mm';document.getElementById('sMaxL').textContent='Widest, at '+mz+' mm';document.getElementById('sTop').textContent=(P.width*scale(H)).toFixed(1)+' mm';document.getElementById('sDrop').textContent=P.drop.toFixed(1)+' mm';
+const[g,at]=clearance();const ok=g>=B.clr;document.getElementById('sFit').textContent=(ok?'+':'')+g.toFixed(1)+' mm';document.getElementById('sFitL').textContent=ok?'Bottle clearance (fits)':'Bottle hits wall at '+Math.round(at)+' mm';document.getElementById('fitBox').className='stat '+(ok?'ok':'bad');
+document.getElementById('code').textContent=`WIDTH = ${P.width.toFixed(1)}\nSCALE_TOP = ${P.top.toFixed(2)}\nCURVE = ${P.curve.toFixed(2)}\nBELLY = ${P.belly.toFixed(3)}\nTOP_DROP = ${P.drop.toFixed(1)}`;
+drawSec();try{localStorage.setItem('trispray-p',JSON.stringify(P))}catch(e){}}
+for(const id of ids){const el=document.getElementById(id);el.value=P[id];el.addEventListener('input',()=>{P[id]=parseFloat(el.value);update()})}
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{P={...PRESETS[b.dataset.p]};for(const id of ids)document.getElementById(id).value=P[id];update()}));
+document.getElementById('copy').addEventListener('click',async()=>{const t=document.getElementById('code').textContent,n=document.getElementById('copyNote');try{await navigator.clipboard.writeText(t);n.textContent='Copied. Paste over the same lines in TriSpraySilhouette.py, or send them to Claude.'}catch(e){n.textContent='Copy is blocked here: select the values above and copy them by hand.'}n.hidden=false});
+update();
+}
+</script>
