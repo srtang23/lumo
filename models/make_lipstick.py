@@ -17,9 +17,10 @@ from make_bottle import write_stl
 H      = 200.0   # overall height (highest point of the slanted top)
 D_BASE = 55.0    # base width and depth (W x D footprint)
 D_TOP  = 38.0    # width near the top (taper)
-R_TRI  = 17.0    # corner radius of the triangle cross-section (bigger = softer)
+CURVE  = 1.8     # taper curvature: 1 = straight, >1 = full body that eases in near the top
+R_TRI  = 20.0    # corner radius of the triangle cross-section (bigger = softer)
 DROP   = 20.0    # how much lower the back of the top is than the front
-RHO    = 6.0     # edge rounding radius (all edges)
+RHO    = 12.0    # edge rounding radius (all edges)
 N_DIR  = 40000   # sampling density of the rounded surface
 # -----------------------------------------------------------------------------
 
@@ -31,7 +32,7 @@ TRI = np.array([(-(R0 - R_TRI), -R0 + R_TRI), (R0 - R_TRI, -R0 + R_TRI),
                 (0.0, R0 - R_TRI)])
 
 def scale(z):
-    return 1 + (S1 - 1) * z / H
+    return 1 + (S1 - 1) * (max(z, 0) / H) ** CURVE
 
 def core_points(n=256):
     """Vertices of the inner convex core (outer shape shrunk by RHO)."""
@@ -46,11 +47,14 @@ def core_points(n=256):
         def P(z):
             k = scale(z)
             return BACK + k * (TRI[vi] - BACK) + (R_TRI * k - RHO) * u
-        b = P(RHO); pts.append((*b, RHO))
-        p0, p1 = P(0.0), P(H)                 # P is linear in z
-        k = (p1 - p0) / H
-        z = plane(p0[1]) / (1 - s * k[1])
-        pts.append((*(p0 + k * z), z))
+        # top: bisect for where this generator meets the (offset) top plane
+        lo, hi = RHO, H
+        for _ in range(50):
+            mid = (lo + hi) / 2
+            if mid < plane(P(mid)[1]): lo = mid
+            else: hi = mid
+        for z in np.linspace(RHO, lo, 48):   # curved side -> sample it
+            pts.append((*P(z), z))
     return np.array(pts)
 
 def fib_sphere(n):
