@@ -38,6 +38,9 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--em);backgro
 button{font:600 15px "Schibsted Grotesk",sans-serif;min-height:44px;padding:0 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
 button:hover{background:var(--ink);color:var(--bg)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink)}
+.seg button{border:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 pre{margin:0;background:var(--bg);border:1px solid var(--rule);padding:10px 12px;font:14px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto}
 .note{font-size:13px;color:var(--mute);margin:14px 0 0}
 @media(max-width:1100px){.grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}.ctl{grid-column:1/-1}}
@@ -58,12 +61,21 @@ pre{margin:0;background:var(--bg);border:1px solid var(--rule);padding:10px 12px
     <div class="view" id="view"><div class="cap">Nozzle corner faces right</div></div>
     <div class="sec" id="sec"></div>
     <div class="ctl">
+      <div class="seg" role="group" aria-label="Profile"><button data-prof="mist">Mist (Febreze-like)</button><button data-prof="taper">Taper</button></div>
+      <div id="gMist" style="display:contents">
+      <div class="row"><label for="shoulder">Shoulder starts <output id="oShoulder"></output></label><input id="shoulder" type="range" min="0.3" max="0.8" step="0.01"><small>Height where the straight body starts curving in.</small></div>
+      <div class="row"><label for="neckz">Neck height <output id="oNeckz"></output></label><input id="neckz" type="range" min="0.6" max="0.96" step="0.01"><small>Where the waist is narrowest.</small></div>
+      <div class="row"><label for="neck">Neck width <output id="oNeck"></output></label><input id="neck" type="range" min="0.45" max="1" step="0.01"><small>Share of the base width. Lower is a deeper waist.</small></div>
+      <div class="row"><label for="mtop">Head width <output id="oMtop"></output></label><input id="mtop" type="range" min="0.45" max="1" step="0.01"><small>How far the head flares back out at the top.</small></div>
+      </div>
+      <div id="gTaper" style="display:contents">
       <div class="row"><label for="curve">Curve <output id="oCurve"></output></label><input id="curve" type="range" min="1" max="4" step="0.05"><small>1 is a straight taper. Higher keeps the body full and eases in near the top.</small></div>
       <div class="row"><label for="belly">Belly <output id="oBelly"></output></label><input id="belly" type="range" min="0" max="0.12" step="0.005"><small>Bulges the middle outward.</small></div>
       <div class="row"><label for="width">Base width <output id="oWidth"></output></label><input id="width" type="range" min="48" max="80" step="0.5"><small>Only the bottom changes; the top width stays where it is. 48 mm is the smallest the R22 corners allow.</small></div>
       <div class="row"><label for="top">Top width <output id="oTop"></output></label><input id="top" type="range" min="30" max="80" step="0.5"><small>Can't be wider than the base.</small></div>
+      </div>
       <div class="row"><label for="drop">Top slant <output id="oDrop"></output></label><input id="drop" type="range" min="0" max="16" step="0.5"></div>
-      <div class="btns"><button data-p="now">Current</button><button data-p="more">More curve</button><button data-p="barrel">Barrel</button><button data-p="fits">Fits bottle</button></div>
+      <div class="btns"><button data-p="mist">Mist</button><button data-p="now">Current</button><button data-p="more">More curve</button><button data-p="barrel">Barrel</button><button data-p="fits">Fits bottle</button></div>
       <pre id="code"></pre>
       <div class="btns"><button id="copy">Copy values for the script</button></div>
       <p class="note" id="copyNote" hidden></p>
@@ -78,16 +90,18 @@ pre{margin:0;background:var(--bg);border:1px solid var(--rule);padding:10px 12px
 {
 const H=200,CORNER_R=22,CROWN=1.5,BASE_R=3,TOP_R=4,NZ=176.15,NW=6,NH=4,NR=1.5;
 const B={x:6,r:39.7/2,z0:45.9,z1:142.4,wall:2,clr:0.3};
-const PRESETS={now:{curve:1.7,belly:0,width:56,top:44.8,drop:6},more:{curve:2.6,belly:0.03,width:58,top:42,drop:8},barrel:{curve:2,belly:0.07,width:54,top:44.5,drop:6},fits:{curve:2.2,belly:0.02,width:63,top:50.5,drop:6}};
-let P={...PRESETS.now};
-try{const s=JSON.parse(localStorage.getItem('trispray-p2')||'null');if(s)P={...P,...s}}catch(e){}
+const D={profile:'taper',shoulder:0.6,neckz:0.88,neck:0.62,mtop:0.72,curve:1.7,belly:0,width:56,top:44.8,drop:6};
+const PRESETS={mist:{...D,profile:'mist'},now:{...D},more:{...D,curve:2.6,belly:0.03,width:58,top:42,drop:8},barrel:{...D,curve:2,belly:0.07,width:54,top:44.5,drop:6},fits:{...D,curve:2.2,belly:0.02,width:63,top:50.5,drop:6}};
+let P={...PRESETS.mist};
+try{const s=JSON.parse(localStorage.getItem('trispray-p3')||'null');if(s)P={...P,...s}}catch(e){}
 const U=[0,1,2].map(j=>[Math.cos(j*2*Math.PI/3),Math.sin(j*2*Math.PI/3)]);
 function tri(rv){const V=U.map(u=>[rv*u[0],rv*u[1]]);const s=CROWN;let C=[],rf=0;for(let j=0;j<3;j++){const A=V[j],Bv=V[(j+1)%3];const M=[(A[0]+Bv[0])/2,(A[1]+Bv[1])/2];const ml=Math.hypot(...M);const n=[M[0]/ml,M[1]/ml];const c=Math.hypot(A[0]-Bv[0],A[1]-Bv[1]);rf=(c*c/4+s*s)/(2*s);C.push([M[0]-n[0]*(rf-s),M[1]-n[1]*(rf-s)])}return[C,rf]}
 function unwrap(a0,a1){while(a1<a0)a1+=2*Math.PI;while(a1-a0>2*Math.PI)a1-=2*Math.PI;return a1}
 function outline(rv,step){const[C,rf]=tri(rv);const q=CORNER_R,rfi=rf-CORNER_R;if(rv/2+CROWN<=CORNER_R+1)return null;const Pt=[];for(let j=0;j<3;j++){const u=U[j],[cx,cy]=C[j];const b=u[0]*cx+u[1]*cy;const t=b+Math.sqrt(b*b-(cx*cx+cy*cy)+rfi*rfi);Pt.push([t*u[0],t*u[1]])}const pts=[];for(let j=0;j<3;j++){const pj=Pt[j],ca=C[(j+2)%3],cb=C[j];let a0=Math.atan2(pj[1]-ca[1],pj[0]-ca[0]),a1=unwrap(a0,Math.atan2(pj[1]-cb[1],pj[0]-cb[0]));let n=Math.max(2,Math.ceil(q*(a1-a0)/step));for(let k=0;k<n;k++){const th=a0+(a1-a0)*k/n;pts.push([pj[0]+q*Math.cos(th),pj[1]+q*Math.sin(th)])}const pk=Pt[(j+1)%3],rr=rfi+q;let b0=Math.atan2(pj[1]-cb[1],pj[0]-cb[0]),b1=unwrap(b0,Math.atan2(pk[1]-cb[1],pk[0]-cb[0]));n=Math.max(2,Math.ceil(rr*(b1-b0)/step));for(let k=0;k<n;k++){const th=b0+(b1-b0)*k/n;pts.push([cb[0]+rr*Math.cos(th),cb[1]+rr*Math.sin(th)])}}return pts}
 function solveRv(w){let lo=10,hi=120;for(let i=0;i<40;i++){const m=(lo+hi)/2;const o=outline(m,1.5);const ww=o?2*Math.max(...o.map(p=>Math.abs(p[1]))):0;if(ww<w)lo=m;else hi=m}return(lo+hi)/2}
 const st=()=>Math.min(P.top/P.width,1);
-const scale=z=>{const t=Math.min(Math.max(z/H,0),1);return 1-(1-st())*t**P.curve+P.belly*Math.sin(Math.PI*t)};
+const sm=t=>{t=Math.min(Math.max(t,0),1);return t*t*t*(t*(6*t-15)+10)};
+const scale=z=>{const t=Math.min(Math.max(z/H,0),1);if(P.profile==='mist'){if(t<=P.shoulder)return 1;if(t<=P.neckz)return 1+(P.neck-1)*sm((t-P.shoulder)/(P.neckz-P.shoulder));return P.neck+(P.mtop-P.neck)*sm((t-P.neckz)/(1-P.neckz))}return 1-(1-st())*t**P.curve+P.belly*Math.sin(Math.PI*t)};
 let OUT=[],NRM=[],XMIN=0,XMAX=0;
 function setOutline(){const o=outline(solveRv(P.width),1.0);if(!o)return;OUT=o;const n=OUT.length;NRM=OUT.map((p,i)=>{const a=OUT[(i+n-1)%n],b=OUT[(i+1)%n];const tx=b[0]-a[0],ty=b[1]-a[1],l=Math.hypot(tx,ty);return[ty/l,-tx/l]});XMIN=Math.min(...OUT.map(p=>p[0]));XMAX=Math.max(...OUT.map(p=>p[0]))}
 const topZ=x=>{const s=scale(H),x0=XMIN*s,x1=XMAX*s;return H-P.drop*(x1-x)/(x1-x0)};
@@ -125,16 +139,19 @@ sec.innerHTML=`<svg viewBox="0 0 ${W} ${Hh}"><path d="${outer}" fill="color-mix(
 ${ticks}<text x="${X(B.x)}" y="${Y((B.z0+B.z1)/2)}" text-anchor="middle">bottle</text><text x="${X(XMAX*scale(NZ))-8}" y="${Y(NZ)+4}" text-anchor="end">nozzle</text><text x="${W-m.r}" y="${Hh-8}" text-anchor="end">section, nozzle → right (mm)</text></svg>`}
 const roS=new ResizeObserver(drawSec);roS.observe(sec);
 // ui
-const ids=['curve','belly','width','top','drop'];const fmt={curve:v=>v.toFixed(2),belly:v=>(v*100).toFixed(1)+'%',width:v=>v.toFixed(1)+' mm',top:v=>v.toFixed(1)+' mm',drop:v=>v.toFixed(1)+' mm'};
+const ids=['shoulder','neckz','neck','mtop','curve','belly','width','top','drop'];const pct=v=>Math.round(v*100)+'%';const fmt={shoulder:v=>Math.round(v*H)+' mm',neckz:v=>Math.round(v*H)+' mm',neck:v=>pct(v)+' · '+(v*P.width).toFixed(1),mtop:v=>pct(v)+' · '+(v*P.width).toFixed(1),curve:v=>v.toFixed(2),belly:v=>(v*100).toFixed(1)+'%',width:v=>v.toFixed(1)+' mm',top:v=>v.toFixed(1)+' mm',drop:v=>v.toFixed(1)+' mm'};
 let lastW=null;
-function update(){if(P.top>P.width){P.top=P.width;document.getElementById('top').value=P.top}for(const id of ids){document.getElementById('o'+id[0].toUpperCase()+id.slice(1)).textContent=fmt[id](P[id])}
+function update(){if(P.neckz<P.shoulder+0.05){P.neckz=Math.min(0.96,P.shoulder+0.05);document.getElementById('neckz').value=P.neckz}
+document.getElementById('gMist').style.display=P.profile==='mist'?'contents':'none';document.getElementById('gTaper').style.display=P.profile==='mist'?'none':'contents';document.querySelectorAll('[data-prof]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.prof===P.profile)));
+if(P.top>P.width){P.top=P.width;document.getElementById('top').value=P.top}for(const id of ids){document.getElementById('o'+id[0].toUpperCase()+id.slice(1)).textContent=fmt[id](P[id])}
 if(lastW!==P.width){setOutline();lastW=P.width}
 if(mesh){mesh.geometry.dispose();mesh.geometry=buildGeo();noz.position.set(XMAX*scale(NZ)+0.15,0,NZ)}
 let mx=0,mz=0;for(let z=0;z<=H;z+=1){const s=scale(z);if(s>mx){mx=s;mz=z}}
 document.getElementById('sBase').textContent=P.width.toFixed(1)+' mm';document.getElementById('sMax').textContent=(P.width*mx).toFixed(1)+' mm';document.getElementById('sMaxL').textContent='Widest, at '+mz+' mm';document.getElementById('sTop').textContent=(P.width*scale(H)).toFixed(1)+' mm';document.getElementById('sDrop').textContent=P.drop.toFixed(1)+' mm';
 const[g,at]=clearance();const ok=g>=B.clr;document.getElementById('sFit').textContent=(ok?'+':'')+g.toFixed(1)+' mm';document.getElementById('sFitL').textContent=ok?'Bottle clearance (fits)':'Bottle hits wall at '+Math.round(at)+' mm';document.getElementById('fitBox').className='stat '+(ok?'ok':'bad');
-document.getElementById('code').textContent=`WIDTH = ${P.width.toFixed(1)}\nSCALE_TOP = ${st().toFixed(3)}   # top ${P.top.toFixed(1)} mm\nCURVE = ${P.curve.toFixed(2)}\nBELLY = ${P.belly.toFixed(3)}\nTOP_DROP = ${P.drop.toFixed(1)}`;
-drawSec();try{localStorage.setItem('trispray-p2',JSON.stringify(P))}catch(e){}}
+document.getElementById('code').textContent=P.profile==='mist'?`PROFILE = 'mist'\nWIDTH = ${P.width.toFixed(1)}\nMIST_SHOULDER = ${P.shoulder.toFixed(2)}\nMIST_NECK_Z = ${P.neckz.toFixed(2)}\nMIST_NECK = ${P.neck.toFixed(2)}\nMIST_TOP = ${P.mtop.toFixed(2)}\nTOP_DROP = ${P.drop.toFixed(1)}`:`PROFILE = 'taper'\nWIDTH = ${P.width.toFixed(1)}\nSCALE_TOP = ${st().toFixed(3)}   # top ${P.top.toFixed(1)} mm\nCURVE = ${P.curve.toFixed(2)}\nBELLY = ${P.belly.toFixed(3)}\nTOP_DROP = ${P.drop.toFixed(1)}`;
+drawSec();try{localStorage.setItem('trispray-p3',JSON.stringify(P))}catch(e){}}
+document.querySelectorAll('[data-prof]').forEach(b=>b.addEventListener('click',()=>{P.profile=b.dataset.prof;update()}));
 for(const id of ids){const el=document.getElementById(id);el.value=P[id];el.addEventListener('input',()=>{P[id]=parseFloat(el.value);if(id==='top'&&P.top>P.width){P.top=P.width;el.value=P.top}update()})}
 document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{P={...PRESETS[b.dataset.p]};for(const id of ids)document.getElementById(id).value=P[id];update()}));
 document.getElementById('copy').addEventListener('click',async()=>{const t=document.getElementById('code').textContent,n=document.getElementById('copyNote');try{await navigator.clipboard.writeText(t);n.textContent='Copied. Paste over the same lines in TriSpraySilhouette.py, or send them to Claude.'}catch(e){n.textContent='Copy is blocked here: select the values above and copy them by hand.'}n.hidden=false});

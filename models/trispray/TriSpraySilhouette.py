@@ -12,7 +12,7 @@ No internals (bottle cavity, top module, button, base ring...).
 
 Two ways to run the same geometry:
   * Fusion 360: Scripts and Add-Ins -> run this file on a NEW, EMPTY design.
-  * Plain Python 3 + numpy + scipy:  python3 TriSpraySilhouette.py
+  * Plain Python 3 + numpy (+ manifold3d for the nozzle):  python3 TriSpraySilhouette.py
       -> writes TriSpraySilhouette.stl next to this file (for checking / printing).
 
 Axes: Z up, z = 0 is the bottom. O (x = y = 0) is the centre of the triangle.
@@ -38,13 +38,21 @@ OUTLINE_STEP = 1.5        # fit-point spacing of the outline splines
 
 # --- height + silhouette ---
 H = 200.0                 # highest point of the slanted top
+PROFILE = 'mist'          # 'mist': straight body, S-curve into a waisted neck, flared head
+                          # 'taper': wide base curving in to the top (CURVE / BELLY / SCALE_TOP)
+# --- 'mist' profile (like a Febreze Air Mist can + trigger head) ---
+MIST_SHOULDER = 0.60      # body stays straight up to this fraction of H, then curves in
+MIST_NECK_Z = 0.88        # height of the narrowest point (fraction of H)
+MIST_NECK = 0.62          # width at the neck, as a share of the base width
+MIST_TOP = 0.72           # width of the head at the top, as a share of the base width
+# --- 'taper' profile ---
 SCALE_TOP = 0.80          # outline scale at the top (z = H): 56 -> 44.8 mm
 CURVE = 1.7               # 1 = straight taper; >1 = fuller low down, easing in near the top
 BELLY = 0.0               # extra outward bulge at mid-height, as a fraction of the base width (0 = none)
 TOP_DROP = 6.0            # top face is this much lower at the back than at the nozzle corner
 BASE_R = 3.0              # rounding of the bottom edge
 TOP_R = 4.0               # rounding of the top edge
-N_SECTIONS = 11           # loft sections in Fusion
+N_SECTIONS = 25           # loft sections in Fusion
 
 # --- nozzle opening on the +X corner (same size/height as TriSprayWorksLikeS) ---
 NOZZLE_W = 6.0            # horizontal
@@ -146,9 +154,21 @@ XMIN = min(p[0] for p in OUTLINE)                        # back face
 # =====================================================================
 # silhouette: scale(z) and the slanted top
 # =====================================================================
+def _smooth(t):
+    """Smootherstep: 0 -> 1 with zero slope and curvature at both ends."""
+    t = min(max(t, 0.0), 1.0)
+    return t * t * t * (t * (6 * t - 15) + 10)
+
+
 def scale(z):
-    """1.0 at the base, SCALE_TOP at H, along a convex curve (stays full low down)."""
+    """Outline scale at height z (1.0 = base width)."""
     t = min(max(z / H, 0.0), 1.0)
+    if PROFILE == 'mist':
+        if t <= MIST_SHOULDER:
+            return 1.0
+        if t <= MIST_NECK_Z:
+            return 1.0 + (MIST_NECK - 1.0) * _smooth((t - MIST_SHOULDER) / (MIST_NECK_Z - MIST_SHOULDER))
+        return MIST_NECK + (MIST_TOP - MIST_NECK) * _smooth((t - MIST_NECK_Z) / (1.0 - MIST_NECK_Z))
     return 1.0 - (1.0 - SCALE_TOP) * t ** CURVE + BELLY * math.sin(math.pi * t)
 
 
@@ -316,9 +336,9 @@ def run(context):
         design.designType = adsk.fusion.DesignTypes.ParametricDesignType
         notes = build_fusion(design.rootComponent)
         s = scale
-        msg = ('TriSpray S silhouette built.\n\nW%.0f at the base, %.1f at the top (curve %.1f); '
+        msg = ('TriSpray S silhouette built (%s profile).\n\nW%.0f at the base, %.1f at the top; '
                'R%.0f corners; height %.0f, top slants %.1f mm toward the nozzle corner.'
-               % (WIDTH, WIDTH * s(H), CURVE, CORNER_R, H, TOP_DROP))
+               % (PROFILE, WIDTH, WIDTH * s(H), CORNER_R, H, TOP_DROP))
         if notes:
             msg += '\n\n' + '\n'.join(notes)
         ui.messageBox(msg)
@@ -328,44 +348,52 @@ def run(context):
 
 
 # =====================================================================
-# Plain-Python mesh export (same geometry, convex hull of a rounded core)
+# Plain-Python mesh export (same geometry, lofted rings)
 # =====================================================================
-def build_mesh(n_dir=60000):
-    """The body is convex, so it is meshed as (core shrunk by r) + ball(r).
-    Uses one rounding radius for the mesh: the mean of BASE_R and TOP_R."""
+def build_mesh(fillet_steps=10, mid_rows=160):
+    """Lofted rings: each outline point is a column, scaled by scale(z), rounded at the
+    bottom (BASE_R) and at its own top under the slanted face (TOP_R). Works for any
+    profile, including waisted ones."""
     import numpy as np
-    from scipy.spatial import ConvexHull
-    r = 0.5 * (BASE_R + TOP_R)
-    inner = raw_outline(RV, CROWN, CORNER_R, r, 1.0)
-    lift = r * math.sqrt(1.0 + (TOP_DROP / ((XMAX - XMIN) * scale(H))) ** 2)
-    pts = []
-    for qx, qy in inner:
-        lo, hi = r, H
-        for _ in range(50):                                # where this column meets the offset top
-            mid = 0.5 * (lo + hi)
-            if mid < top_z(scale(mid) * qx) - lift:
-                lo = mid
+    pts = np.array(raw_outline(RV, CROWN, CORNER_R, 0.0, 1.0))
+    n = len(pts)
+    tang = np.roll(pts, -1, 0) - np.roll(pts, 1, 0)
+    nrm = np.stack([tang[:, 1], -tang[:, 0]], 1)
+    nrm /= np.linalg.norm(nrm, axis=1)[:, None]
+    tops = []
+    for x, _ in pts:                                   # column top under the slanted face
+        z = H
+        for _ in range(12):
+            z = top_z(scale(z) * x)
+        tops.append(z)
+    rows = [('b', a) for a in np.linspace(0, math.pi / 2, fillet_steps + 1)]
+    rows += [('m', t) for t in np.linspace(0, 1, mid_rows + 2)[1:-1]]
+    rows += [('t', a) for a in np.linspace(math.pi / 2, 0, fillet_steps + 1)]
+    V = []
+    for kind, v in rows:
+        for i in range(n):
+            zt = tops[i]
+            if kind == 'b':
+                z, d = BASE_R * (1 - math.cos(v)), BASE_R * (1 - math.sin(v))
+            elif kind == 't':
+                z, d = zt - TOP_R * (1 - math.cos(v)), TOP_R * (1 - math.sin(v))
             else:
-                hi = mid
-        for z in np.linspace(r, lo, 60):
+                z, d = BASE_R + (zt - TOP_R - BASE_R) * v, 0.0
             s = scale(z)
-            pts.append((s * qx, s * qy, z))
-    K = np.array(pts)
-    i = np.arange(n_dir) + 0.5
-    phi = np.arccos(1 - 2 * i / n_dir)
-    th = math.pi * (1 + 5 ** 0.5) * i
-    D = np.stack([np.cos(th) * np.sin(phi), np.sin(th) * np.sin(phi), np.cos(phi)], 1)
-    P = K[np.argmax(D @ K.T, axis=1)] + r * D
-    P[:, 2] *= H / P[:, 2].max()          # the top rounding takes a little off; snap back to H
-    hull = ConvexHull(P)
-    used = np.unique(hull.simplices)
-    remap = -np.ones(len(P), int)
-    remap[used] = np.arange(len(used))
-    V, F = P[used], remap[hull.simplices]
-    c = V.mean(0)
-    for k, (a, b, d) in enumerate(F):
-        if np.dot(np.cross(V[b] - V[a], V[d] - V[a]), V[a] - c) < 0:
-            F[k] = (a, d, b)
+            V.append((s * pts[i, 0] - d * nrm[i, 0], s * pts[i, 1] - d * nrm[i, 1], z))
+    R = len(rows)
+    F = []
+    for k in range(R - 1):
+        for i in range(n):
+            a, b = k * n + i, k * n + (i + 1) % n
+            c, d = (k + 1) * n + (i + 1) % n, (k + 1) * n + i
+            F += [(a, b, c), (a, c, d)]
+    cb = len(V); V.append((0.0, 0.0, 0.0))
+    F += [(cb, (i + 1) % n, i) for i in range(n)]
+    ct = len(V); V.append((0.0, 0.0, top_z(0.0)))
+    L = (R - 1) * n
+    F += [(ct, L + i, L + (i + 1) % n) for i in range(n)]
+    V, F = np.array(V, float), np.array(F)
     if NOZZLE_DEPTH > 0:
         V, F = _cut_nozzle(V, F)
     return V, F
@@ -410,5 +438,7 @@ if __name__ == '__main__' and adsk is None:
     write_stl(out, V, F)
     ext = V.max(0) - V.min(0)
     print('size %.2f x %.2f x %.2f mm, %d tris -> %s' % (ext[0], ext[1], ext[2], len(F), out))
-    print('width at base %.1f, at z 100 %.1f, top %.1f; top slant %.1f mm'
-          % (WIDTH, WIDTH * scale(100), WIDTH * scale(H), TOP_DROP))
+    zs = [z * 0.5 for z in range(int(2 * H) + 1)]
+    zn = min(zs, key=scale)
+    print('profile %s: base %.1f, narrowest %.1f at z %.0f, top %.1f; top slant %.1f mm'
+          % (PROFILE, WIDTH, WIDTH * scale(zn), zn, WIDTH * scale(H), TOP_DROP))
