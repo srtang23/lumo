@@ -15,3 +15,7 @@ Outer shape only (one solid), based on the plan outline of `TriSprayWorksLikeS.p
 | `preview.png` | Side / front / 3/4 / top render |
 
 Tune `WIDTH` (base), `SCALE_TOP`, `CURVE` (curvature) and `TOP_DROP` (slant) at the top of the script.
+
+Nozzle: 6 × 4 mm R1.5 rounded-rectangle recess, 3 mm deep, on the +X corner at z 176.15
+(`NOZZLE_*`). The STL export subtracts it with `manifold3d` (`pip install manifold3d`).
+`BELLY` adds an outward bulge at mid-height (fraction of base width).

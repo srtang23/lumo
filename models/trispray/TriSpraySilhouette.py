@@ -6,7 +6,8 @@ crown 1.5, nozzle corner toward +X, 200 mm tall) with two changes:
   * curved sides on a wide base: the plan outline is widest at the bottom and is
     scaled down with height along a smooth curve (full low down, easing in near
     the top), so the sides are not straight lines top to bottom;
-  * slightly slanted top: the top face rises TOP_DROP mm toward the nozzle corner.
+  * slightly slanted top: the top face rises TOP_DROP mm toward the nozzle corner;
+  * small rounded-rectangle nozzle opening on the +X corner (NOZZLE_* below).
 No internals (bottle cavity, top module, button, base ring...).
 
 Two ways to run the same geometry:
@@ -39,10 +40,18 @@ OUTLINE_STEP = 1.5        # fit-point spacing of the outline splines
 H = 200.0                 # highest point of the slanted top
 SCALE_TOP = 0.80          # outline scale at the top (z = H): 56 -> 44.8 mm
 CURVE = 1.7               # 1 = straight taper; >1 = fuller low down, easing in near the top
+BELLY = 0.0               # extra outward bulge at mid-height, as a fraction of the base width (0 = none)
 TOP_DROP = 6.0            # top face is this much lower at the back than at the nozzle corner
 BASE_R = 3.0              # rounding of the bottom edge
 TOP_R = 4.0               # rounding of the top edge
 N_SECTIONS = 11           # loft sections in Fusion
+
+# --- nozzle opening on the +X corner (same size/height as TriSprayWorksLikeS) ---
+NOZZLE_W = 6.0            # horizontal
+NOZZLE_H = 4.0            # vertical
+NOZZLE_R = 1.5            # corner radius
+NOZZLE_ZC = 176.15        # centre height (= WorksLikeS NOZZLE_ZC for the 200 mm stack)
+NOZZLE_DEPTH = 3.0        # recess depth from the corner surface (0 = no opening)
 
 # =====================================================================
 # plan geometry (pure Python) -- copied from TriSprayWorksLikeS.py
@@ -140,7 +149,7 @@ XMIN = min(p[0] for p in OUTLINE)                        # back face
 def scale(z):
     """1.0 at the base, SCALE_TOP at H, along a convex curve (stays full low down)."""
     t = min(max(z / H, 0.0), 1.0)
-    return 1.0 - (1.0 - SCALE_TOP) * t ** CURVE
+    return 1.0 - (1.0 - SCALE_TOP) * t ** CURVE + BELLY * math.sin(math.pi * t)
 
 
 def section(z):
@@ -198,6 +207,32 @@ def _fillet(comp, edges, r):
     comp.features.filletFeatures.add(fi)
 
 
+def _rounded_rect_yz(sk, x, cy, cz, w, h, r):
+    """Rounded rectangle centred at (y, z) = (cy, cz) on a sketch lying on the plane X = x."""
+    r = min(r, 0.45 * min(w, h))
+    arcs = sk.sketchCurves.sketchArcs
+    lines = sk.sketchCurves.sketchLines
+    hw, hh = w / 2.0 - r, h / 2.0 - r
+
+    def P(y, z):
+        return sk.modelToSketchSpace(adsk.core.Point3D.create(cm(x), cm(y), cm(z)))
+    made = []
+    for sy, sz, a0 in ((1, 1, 0.0), (-1, 1, 90.0), (-1, -1, 180.0), (1, -1, 270.0)):
+        ccy, ccz = cy + sy * hw, cz + sz * hh
+
+        def pp(a, ccy=ccy, ccz=ccz):
+            return P(ccy + r * math.cos(math.radians(a)), ccz + r * math.sin(math.radians(a)))
+        made.append((arcs.addByThreePoints(pp(a0), pp(a0 + 45.0), pp(a0 + 90.0)), pp(a0), pp(a0 + 90.0)))
+
+    def near_pt(arc, target):
+        s, e = arc.startSketchPoint, arc.endSketchPoint
+        return s if s.geometry.distanceTo(target) < e.geometry.distanceTo(target) else e
+    for i in range(4):
+        a, _, a_end = made[i]
+        b, b_start, _ = made[(i + 1) % 4]
+        lines.addByTwoPoints(near_pt(a, a_end), near_pt(b, b_start))
+
+
 def build_fusion(root):
     occ = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
     comp = occ.component
@@ -233,7 +268,23 @@ def build_fusion(root):
     ei.setSymmetricExtent(VI(big), True)
     ei.participantBodies = [body]
     comp.features.extrudeFeatures.add(ei)
-    # 3) round the top and bottom edges
+    # 3) nozzle opening: rounded rectangle on a YZ plane just outside the corner, cut inward
+    if NOZZLE_DEPTH > 0:
+        x_out = scale(NOZZLE_ZC) * XMAX + 1.0
+        pi = comp.constructionPlanes.createInput()
+        pi.setByOffset(comp.yZConstructionPlane, VI(x_out))
+        pl = comp.constructionPlanes.add(pi)
+        pl.isLightBulbOn = False
+        sk = comp.sketches.add(pl)
+        sk.isVisible = False
+        _rounded_rect_yz(sk, x_out, 0.0, NOZZLE_ZC, NOZZLE_W, NOZZLE_H, NOZZLE_R)
+        ei = comp.features.extrudeFeatures.createInput(sk.profiles.item(0),
+                                                       adsk.fusion.FeatureOperations.CutFeatureOperation)
+        ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(VI(1.0 + NOZZLE_DEPTH)),
+                            adsk.fusion.ExtentDirections.NegativeExtentDirection)
+        ei.participantBodies = [body]
+        comp.features.extrudeFeatures.add(ei)
+    # 4) round the top and bottom edges
     top_face = bot_face = None
     for f in body.faces:
         if f.geometry.surfaceType != adsk.core.SurfaceTypes.PlaneSurfaceType:
@@ -315,7 +366,29 @@ def build_mesh(n_dir=60000):
     for k, (a, b, d) in enumerate(F):
         if np.dot(np.cross(V[b] - V[a], V[d] - V[a]), V[a] - c) < 0:
             F[k] = (a, d, b)
+    if NOZZLE_DEPTH > 0:
+        V, F = _cut_nozzle(V, F)
     return V, F
+
+
+def _cut_nozzle(V, F):
+    """Boolean-subtract the nozzle recess (needs manifold3d)."""
+    import numpy as np
+    import manifold3d as m3
+    body = m3.Manifold(m3.Mesh(vert_properties=np.asarray(V, np.float32),
+                               tri_verts=np.asarray(F, np.uint32)))
+    r = min(NOZZLE_R, 0.45 * min(NOZZLE_W, NOZZLE_H))
+    rect = m3.CrossSection.square((NOZZLE_W - 2 * r, NOZZLE_H - 2 * r), center=True).offset(
+        r, m3.JoinType.Round, circular_segments=32)
+    x_out = scale(NOZZLE_ZC) * XMAX + 1.0
+    length = 1.0 + NOZZLE_DEPTH
+    # extrude along +Z, then turn it so the extrusion runs along -X from x_out
+    tool = rect.extrude(length)                       # profile in (u, v) = (y, z), along +w
+    tool = tool.transform([[0, 0, -1, x_out],          # x = x_out - w
+                           [1, 0, 0, 0.0],             # y = u
+                           [0, 1, 0, NOZZLE_ZC]])      # z = v + zc
+    out = (body - tool).to_mesh()
+    return np.asarray(out.vert_properties)[:, :3].astype(float), np.asarray(out.tri_verts)
 
 
 def write_stl(path, V, F):
