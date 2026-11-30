@@ -60,7 +60,7 @@ pre{margin:0;background:var(--bg);border:1px solid var(--rule);padding:10px 12px
     <div class="ctl">
       <div class="row"><label for="curve">Curve <output id="oCurve"></output></label><input id="curve" type="range" min="1" max="4" step="0.05"><small>1 is a straight taper. Higher keeps the body full and eases in near the top.</small></div>
       <div class="row"><label for="belly">Belly <output id="oBelly"></output></label><input id="belly" type="range" min="0" max="0.12" step="0.005"><small>Bulges the middle outward.</small></div>
-      <div class="row"><label for="width">Base width <output id="oWidth"></output></label><input id="width" type="range" min="40" max="80" step="0.5"><small>Only the bottom changes; the top width stays where it is.</small></div>
+      <div class="row"><label for="width">Base width <output id="oWidth"></output></label><input id="width" type="range" min="48" max="80" step="0.5"><small>Only the bottom changes; the top width stays where it is. 48 mm is the smallest the R22 corners allow.</small></div>
       <div class="row"><label for="top">Top width <output id="oTop"></output></label><input id="top" type="range" min="30" max="80" step="0.5"><small>Can't be wider than the base.</small></div>
       <div class="row"><label for="drop">Top slant <output id="oDrop"></output></label><input id="drop" type="range" min="0" max="16" step="0.5"></div>
       <div class="btns"><button data-p="now">Current</button><button data-p="more">More curve</button><button data-p="barrel">Barrel</button><button data-p="fits">Fits bottle</button></div>
@@ -89,7 +89,7 @@ function solveRv(w){let lo=10,hi=120;for(let i=0;i<40;i++){const m=(lo+hi)/2;con
 const st=()=>Math.min(P.top/P.width,1);
 const scale=z=>{const t=Math.min(Math.max(z/H,0),1);return 1-(1-st())*t**P.curve+P.belly*Math.sin(Math.PI*t)};
 let OUT=[],NRM=[],XMIN=0,XMAX=0;
-function setOutline(){OUT=outline(solveRv(P.width),1.0);const n=OUT.length;NRM=OUT.map((p,i)=>{const a=OUT[(i+n-1)%n],b=OUT[(i+1)%n];const tx=b[0]-a[0],ty=b[1]-a[1],l=Math.hypot(tx,ty);return[ty/l,-tx/l]});XMIN=Math.min(...OUT.map(p=>p[0]));XMAX=Math.max(...OUT.map(p=>p[0]))}
+function setOutline(){const o=outline(solveRv(P.width),1.0);if(!o)return;OUT=o;const n=OUT.length;NRM=OUT.map((p,i)=>{const a=OUT[(i+n-1)%n],b=OUT[(i+1)%n];const tx=b[0]-a[0],ty=b[1]-a[1],l=Math.hypot(tx,ty);return[ty/l,-tx/l]});XMIN=Math.min(...OUT.map(p=>p[0]));XMAX=Math.max(...OUT.map(p=>p[0]))}
 const topZ=x=>{const s=scale(H),x0=XMIN*s,x1=XMAX*s;return H-P.drop*(x1-x)/(x1-x0)};
 function colTop(x){let z=H;for(let i=0;i<8;i++)z=topZ(scale(z)*x);return z}
 function buildGeo(){const n=OUT.length,FA=8,MID=60;const pos=[];const tops=OUT.map(p=>colTop(p[0]));const rows=[];for(let k=0;k<=FA;k++)rows.push(['b',k/FA*Math.PI/2]);for(let k=1;k<MID;k++)rows.push(['m',k/MID]);for(let k=FA;k>=0;k--)rows.push(['t',k/FA*Math.PI/2]);
