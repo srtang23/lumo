@@ -22,3 +22,25 @@ Tune `WIDTH` (base), `SCALE_TOP`, `CURVE` (curvature) and `TOP_DROP` (slant) at 
 Nozzle: 6 × 4 mm R1.5 rounded-rectangle recess, 3 mm deep, on the +X corner at z 176.15
 (`NOZZLE_*`). The STL export subtracts it with `manifold3d` (`pip install manifold3d`).
 `BELLY` adds an outward bulge at mid-height (fraction of base width).
+
+## Works-like, curved (`TriSprayWorksLikeS_Curved.py`, `print/`)
+
+The functional TriSpray S (all parts of `TriSprayWorksLikeS.py`: Body, Top_Module, Plunger,
+Button_Cap, Base_Ring, Base_Hub, Shims) with the curved outside:
+
+- straight body to z 140 (bottle fit and base ring unchanged), S-curve in to a 78 % waist
+  (43.7 mm) at z 168, flaring to a 96 % head (53.8 mm) from z 182 for the tray and button;
+- rim slants 6 mm, highest at the nozzle corner (200 mm); the button sits at the low back
+  side, so the whole internal stack is 6 mm lower than the straight version;
+- every inner feature follows the curved outline (wall, lip, locator plate, tray, cap, nozzle).
+
+Why not a deeper waist: the wall has to clear the pump collar + locator plate, the plunger
+flange/sleeve and the spray path (min ~0.77), and the button cap has to wrap the plunger's
+triangular stem (head >= ~0.95). `report()` prints the clearances; current tightest points:
+bottle body 0.32 mm (same as the straight version), sleeve 2.1 mm, cap wall around the stem 1.6 mm.
+
+`python3 TriSprayWorksLikeS_Curved.py` (numpy + manifold3d) writes `print/TriSprayS_Curved_*.stl`,
+one per part, in assembly position (re-orient in the slicer; Top_Module prints best upside down,
+rim on the bed). Checked: all parts closed/manifold, no part overlaps another at rest or pressed.
+The STLs leave out the small cosmetic fillets (rim R2, tray floor R3, cap top R2) that the Fusion
+version adds. Magnets, pins, shims and assembly are as in the original script's notes.
