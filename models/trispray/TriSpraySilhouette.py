@@ -3,8 +3,9 @@ TriSpray S - looks-like SILHOUETTE only (outer shape, one solid).
 
 Based on the plan shape of TriSprayWorksLikeS.py (soft triangle W56, R22 corners,
 crown 1.5, nozzle corner toward +X, 200 mm tall) with two changes:
-  * curved sides: the plan outline is scaled with height along a smooth barrel
-    curve (fullest at Z_FULL), so the sides are not straight lines top to bottom;
+  * curved sides on a wide base: the plan outline is widest at the bottom and is
+    scaled down with height along a smooth curve (full low down, easing in near
+    the top), so the sides are not straight lines top to bottom;
   * slightly slanted top: the top face rises TOP_DROP mm toward the nozzle corner.
 No internals (bottle cavity, top module, button, base ring...).
 
@@ -29,16 +30,15 @@ except ImportError:          # running outside Fusion (STL export)
 # PARAMETERS  (mm)
 # =====================================================================
 # --- plan outline (same as TriSprayWorksLikeS / looks-like sample A) ---
-WIDTH = 56.0              # max width (at Z_FULL)
+WIDTH = 56.0              # width at the base (the widest point)
 CORNER_R = 22.0
 CROWN = 1.5
 OUTLINE_STEP = 1.5        # fit-point spacing of the outline splines
 
 # --- height + silhouette ---
 H = 200.0                 # highest point of the slanted top
-Z_FULL = 75.0             # height where the body is fullest (scale 1.0)
-SCALE_BASE = 0.95         # outline scale at the bottom (z = 0)
-SCALE_TOP = 0.86          # outline scale at the top (z = H)
+SCALE_TOP = 0.80          # outline scale at the top (z = H): 56 -> 44.8 mm
+CURVE = 1.7               # 1 = straight taper; >1 = fuller low down, easing in near the top
 TOP_DROP = 6.0            # top face is this much lower at the back than at the nozzle corner
 BASE_R = 3.0              # rounding of the bottom edge
 TOP_R = 4.0               # rounding of the top edge
@@ -138,12 +138,9 @@ XMIN = min(p[0] for p in OUTLINE)                        # back face
 # silhouette: scale(z) and the slanted top
 # =====================================================================
 def scale(z):
-    """Smooth barrel: 1.0 at Z_FULL, SCALE_BASE at 0, SCALE_TOP at H (parabola each side)."""
-    if z <= Z_FULL:
-        t = (Z_FULL - z) / Z_FULL
-        return 1.0 - (1.0 - SCALE_BASE) * t * t
-    t = (z - Z_FULL) / (H - Z_FULL)
-    return 1.0 - (1.0 - SCALE_TOP) * t * t
+    """1.0 at the base, SCALE_TOP at H, along a convex curve (stays full low down)."""
+    t = min(max(z / H, 0.0), 1.0)
+    return 1.0 - (1.0 - SCALE_TOP) * t ** CURVE
 
 
 def section(z):
@@ -268,9 +265,9 @@ def run(context):
         design.designType = adsk.fusion.DesignTypes.ParametricDesignType
         notes = build_fusion(design.rootComponent)
         s = scale
-        msg = ('TriSpray S silhouette built.\n\nW%.0f max (z %.0f), %.1f at the base, %.1f at the top; '
+        msg = ('TriSpray S silhouette built.\n\nW%.0f at the base, %.1f at the top (curve %.1f); '
                'R%.0f corners; height %.0f, top slants %.1f mm toward the nozzle corner.'
-               % (WIDTH, Z_FULL, WIDTH * s(0), WIDTH * s(H), CORNER_R, H, TOP_DROP))
+               % (WIDTH, WIDTH * s(H), CURVE, CORNER_R, H, TOP_DROP))
         if notes:
             msg += '\n\n' + '\n'.join(notes)
         ui.messageBox(msg)
@@ -340,5 +337,5 @@ if __name__ == '__main__' and adsk is None:
     write_stl(out, V, F)
     ext = V.max(0) - V.min(0)
     print('size %.2f x %.2f x %.2f mm, %d tris -> %s' % (ext[0], ext[1], ext[2], len(F), out))
-    print('width at base %.1f, max %.1f (z %.0f), top %.1f; top slant %.1f mm'
-          % (WIDTH * scale(0), WIDTH, Z_FULL, WIDTH * scale(H), TOP_DROP))
+    print('width at base %.1f, at z 100 %.1f, top %.1f; top slant %.1f mm'
+          % (WIDTH, WIDTH * scale(100), WIDTH * scale(H), TOP_DROP))

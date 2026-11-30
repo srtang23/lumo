@@ -3,8 +3,8 @@
 Outer shape only (one solid), based on the plan outline of `TriSprayWorksLikeS.py`
 (soft triangle W56, R22 corners, 1.5 mm crown, nozzle corner toward +X), with:
 
-- **Curved sides** — the outline is scaled along a smooth barrel curve:
-  53.2 mm wide at the base, 56 mm at z = 75 (fullest), 48.2 mm at the top.
+- **Wide base, curved sides** — widest at the bottom (56 mm) and curving in to
+  44.8 mm at the top (52.6 mm at mid-height); the curve stays full low down.
 - **Slightly slanted top** — rises 6 mm toward the nozzle corner; highest point 200 mm.
 - R4 top edge, R3 bottom edge.
 
@@ -14,4 +14,4 @@ Outer shape only (one solid), based on the plan outline of `TriSprayWorksLikeS.p
 | `TriSpraySilhouette.stl` | Mesh export of the same geometry (one R3.5 rounding on both edges). |
 | `preview.png` | Side / front / 3/4 / top render |
 
-Tune `SCALE_BASE`, `SCALE_TOP`, `Z_FULL` (curvature) and `TOP_DROP` (slant) at the top of the script.
+Tune `WIDTH` (base), `SCALE_TOP`, `CURVE` (curvature) and `TOP_DROP` (slant) at the top of the script.
