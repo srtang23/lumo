@@ -155,7 +155,10 @@ FLANGE_GAP = 0.5
 TOPPLATE_T = 1.5
 TOPPLATE_GAP = 1.0
 STEM_IN = 5.0             # triangular stem inradius (anti-rotation)
-STEM_CLR = 0.25
+STEM_CLR = 0.35
+DISH_D = 16.0             # finger dish in the button top, centred over the plunger axis (0 = none)
+DISH_DEPTH = 2.0
+STEM_CHAMFER = 0.5        # chamfers on the stem tip, both ends of the stem hole and the cap pocket mouth
 STEM_ROT = 0.0            # stem triangle rotation (deg) about the bottle axis
 
 WIN_W = 9.0               # orifice window in the socket
@@ -164,7 +167,7 @@ BUTTON_GAP = 1.0          # cap outline clears the tray floor fillet by this muc
 BUTTON_CORNER_R = 8.0
 CAP_T = 6.0
 CAP_TOP_R = 2.0
-CAP_PROUD = 0.5
+CAP_PROUD = 1.0
 CAP_STROKE_MARGIN = 0.4
 CAP_POCKET_DEPTH = 4.0
 CAP_POCKET_CLR = 0.1
@@ -400,6 +403,16 @@ RIM_HI = RIM_LO + TOP_DROP                               # = H_MAX at the nozzle
 def top_plane_z(x):
     """Rim plane: RIM_HI at the front of the head outline, RIM_LO at its back."""
     return RIM_LO + (RIM_HI - RIM_LO) * (x - XH0) / (XH1 - XH0)
+
+
+def dish_sphere():
+    """(centre x, centre z, radius) of the sphere that cuts the finger dish: a DISH_D wide,
+    DISH_DEPTH deep scoop in the button top, centred on the plunger axis and square to the slope."""
+    R = (DISH_D ** 2 / 4.0 + DISH_DEPTH ** 2) / (2.0 * DISH_DEPTH)
+    a = math.atan((RIM_HI - RIM_LO) / (XH1 - XH0))
+    nx, nz = -math.sin(a), math.cos(a)                    # outward normal of the slanted top
+    z0 = cap_plane_z(E)
+    return E + nx * (R - DISH_DEPTH), z0 + nz * (R - DISH_DEPTH), R
 
 
 def cap_plane_z(x):
@@ -870,6 +883,8 @@ def make_top_module(root):
                              and dist_to_outline(x, y, head) > 1.5), TRAY_LIP_R, 'rim inner edge')
     # triangular hole for the plunger stem
     prism(comp, tri_pts(E, 0.0, STEM_IN + STEM_CLR), TRAY_FLOOR_BOT - 0.5, TRAY_FLOOR_T + 1.0, CUT, body)
+    chamfer(comp, edges_where(body, lambda z0, z1, x, y, bb: (near(z0, z1) and (near(z0, TRAY_FLOOR_BOT) or near(z0, TRAY_FLOOR_TOP)))
+                              and near_stem(x, y)), STEM_CHAMFER, 'stem hole')
     # guide sleeve hanging under the tray floor
     annulus(comp, E, 0.0, SLEEVE_ID / 2.0, SLEEVE_ID / 2.0 + SLEEVE_WALL, SLEEVE_BOT,
             TRAY_FLOOR_BOT - SLEEVE_BOT + 0.3, JOIN, body)
@@ -915,6 +930,47 @@ def cut_above(comp, body, z_at):
     comp.features.extrudeFeatures.add(ei)
 
 
+def cut_dish(comp, body):
+    """Revolve a half disc on the XZ plane about the dish axis -> sphere, cut it from the cap."""
+    cx, cz, R = dish_sphere()
+    a = math.atan((RIM_HI - RIM_LO) / (XH1 - XH0))
+    ax, az = -math.sin(a), math.cos(a)                  # axis direction (slope normal)
+    px, pz = az, -ax                                     # perpendicular in XZ
+    sk = comp.sketches.add(comp.xZConstructionPlane)
+    sk.isVisible = False
+    P = lambda x, z: sk.modelToSketchSpace(adsk.core.Point3D.create(cm(x), 0, cm(z)))
+    p0, p1 = P(cx - ax * R, cz - az * R), P(cx + ax * R, cz + az * R)
+    pm = P(cx + px * R, cz + pz * R)
+    axis = sk.sketchCurves.sketchLines.addByTwoPoints(p0, p1)
+    sk.sketchCurves.sketchArcs.addByThreePoints(axis.startSketchPoint, pm, axis.endSketchPoint)
+    ri = comp.features.revolveFeatures.createInput(sk.profiles.item(0), axis, CUT)
+    ri.setAngleExtent(False, adsk.core.ValueInput.createByString('360 deg'))
+    ri.participantBodies = [body]
+    comp.features.revolveFeatures.add(ri)
+
+
+def chamfer(comp, edges, d, label):
+    if d <= 0 or not edges:
+        return
+    col = adsk.core.ObjectCollection.create()
+    for e in edges:
+        col.add(e)
+    try:
+        try:
+            ci = comp.features.chamferFeatures.createInput2()
+            ci.chamferEdgeSets.addEqualDistanceChamferEdgeSet(col, VI(d), True)
+        except Exception:
+            ci = comp.features.chamferFeatures.createInput(col, True)
+            ci.setToEqualDistance(VI(d))
+        comp.features.chamferFeatures.add(ci)
+    except Exception:
+        WARN.append('Chamfer "%s" (%.1f) failed; add it by hand.' % (label, d))
+
+
+def near_stem(x, y):
+    return math.hypot(x - E, y) < 2.5 * (STEM_IN + STEM_CLR) + 1.0
+
+
 def slanted_face_edges(body):
     """Edges of the planar face that is tilted about Y (the slanted top)."""
     for f in body.faces:
@@ -936,6 +992,8 @@ def make_plunger(root):
     stem_z0 = ACT_TOP_Z + TOPPLATE_T - 0.2
     stem_z1 = CAP_BOT + CAP_POCKET_DEPTH - 0.2
     prism(comp, tri_pts(E, 0.0, STEM_IN), stem_z0, stem_z1 - stem_z0, JOIN, body)
+    chamfer(comp, edges_where(body, lambda z0, z1, x, y, bb: near(z0, stem_z1) and near(z1, stem_z1)),
+            STEM_CHAMFER, 'stem tip')
     s = xy(comp, ORIFICE_Z - WIN_H / 2.0)
     s.rect(E + r_bore - 1.0, -WIN_W / 2.0, E + SOCKET_OD / 2.0 + 1.0, WIN_W / 2.0)
     extrude(comp, s.prof(), WIN_H, CUT, body)
@@ -951,12 +1009,19 @@ def make_cap(root):
         body.name = 'Button_Cap'
         cut_above(comp, body, cap_plane_z)
         fillet(comp, slanted_face_edges(body), CAP_TOP_R, 'cap top edge')
+        if DISH_D > 0:
+            try:
+                cut_dish(comp, body)
+            except Exception:
+                WARN.append('Finger dish cut failed; add a %.0f mm x %.1f mm spherical dish by hand.' % (DISH_D, DISH_DEPTH))
     else:
         body = extrude(comp, s.prof(), CAP_T, NEW).bodies.item(0)
         body.name = 'Button_Cap'
         fillet(comp, edges_where(body, lambda z0, z1, x, y, bb: near(z0, CAP_TOP) and near(z1, CAP_TOP)),
                CAP_TOP_R, 'cap top edge')
     prism(comp, tri_pts(E, 0.0, STEM_IN + CAP_POCKET_CLR), CAP_BOT - 0.5, CAP_POCKET_DEPTH + 0.5, CUT, body)
+    chamfer(comp, edges_where(body, lambda z0, z1, x, y, bb: near(z0, CAP_BOT) and near(z1, CAP_BOT)
+                              and near_stem(x, y)), STEM_CHAMFER, 'cap pocket mouth')
     return comp
 
 
@@ -1095,6 +1160,12 @@ def report():
                  % (mag_out, mag_bore, FLOOR_T + RISER - MAG_POCKET_H))
     lines.append('Base ring wall at the long faces (counterbore) %.1f'
                  % (dist_to_outline(0, 0, OUT_FINE) - RING_CB_D / 2.0))
+    if DISH_D > 0:
+        cap_o = soft_z(BTN_D, CAP_BOT, BTN_R, step=0.3)
+        dm = min(dist_to_outline(E + DISH_D / 2 * math.cos(math.radians(a)), DISH_D / 2 * math.sin(math.radians(a)), cap_o)
+                 for a in range(0, 360, 5))
+        lines.append('Finger dish D%.0f x %.1f deep over the plunger; rim of the dish %.1f mm from the cap edge'
+                     % (DISH_D, DISH_DEPTH, dm))
     cw = cap_wall()
     lines.append('Button cap wall around the stem pocket %.1f mm' % cw)
     if cw < 1.2:
@@ -1270,6 +1341,11 @@ def _annulus(cx, cy, r0, r1, z0, h):
     return _cyl(cx, cy, r1, z0, h) - _cyl(cx, cy, r0, z0 - 0.5, h + 1.0)
 
 
+def _tri_frustum(r_a, z_a, r_b, z_b):
+    """Convex hull of the stem triangle (inradius r_a) at z_a and (inradius r_b) at z_b."""
+    return _hull([(x, y, z_a) for x, y in tri_pts(E, 0.0, r_a)] + [(x, y, z_b) for x, y in tri_pts(E, 0.0, r_b)])
+
+
 def _hull(pts):
     import numpy as np
     return _m3().Manifold.hull_points(np.array(pts, float))
@@ -1339,6 +1415,10 @@ def build_print_parts():
         tray = tray + _prism(_resample(soft_z(TRAY_RIM_INSET, RIM_LO, BTN_R)), RIM_LO - 0.01, RIM_HI - RIM_LO + 1.0)
     t = t - tray
     t = t - _prism(tri_pts(E, 0.0, STEM_IN + STEM_CLR), TRAY_FLOOR_BOT - 0.5, TRAY_FLOOR_T + 1.0)
+    if STEM_CHAMFER > 0:
+        c, r0 = STEM_CHAMFER, STEM_IN + STEM_CLR
+        for z_face, sgn in ((TRAY_FLOOR_BOT, 1.0), (TRAY_FLOOR_TOP, -1.0)):
+            t = t - _tri_frustum(r0 + c, z_face - sgn * 0.01, r0, z_face + sgn * c)
     t = t + _annulus(E, 0.0, SLEEVE_ID / 2.0, SLEEVE_ID / 2.0 + SLEEVE_WALL, SLEEVE_BOT,
                      TRAY_FLOOR_BOT - SLEEVE_BOT + 0.3)
     t = t + (_prism(_resample(soft_z(WALL - 0.5, LOC_Z0 + LOC_T)), LOC_Z0, LOC_T)
@@ -1362,7 +1442,12 @@ def build_print_parts():
     pl = pl + _cyl(E, 0.0, SOCKET_OD / 2.0, ACT_TOP_Z - 0.01, TOPPLATE_T + 0.01)
     stem_z0 = ACT_TOP_Z + TOPPLATE_T - 0.2
     stem_z1 = CAP_BOT + CAP_POCKET_DEPTH - 0.2
-    pl = pl + _prism(tri_pts(E, 0.0, STEM_IN), stem_z0, stem_z1 - stem_z0)
+    if STEM_CHAMFER > 0:
+        c = STEM_CHAMFER
+        pl = pl + _prism(tri_pts(E, 0.0, STEM_IN), stem_z0, stem_z1 - stem_z0 - c) + \
+            _tri_frustum(STEM_IN, stem_z1 - c - 0.01, STEM_IN - c, stem_z1)
+    else:
+        pl = pl + _prism(tri_pts(E, 0.0, STEM_IN), stem_z0, stem_z1 - stem_z0)
     pl = pl - _prism([(E + r_bore - 1.0, -WIN_W / 2), (E + SOCKET_OD / 2 + 1.0, -WIN_W / 2),
                       (E + SOCKET_OD / 2 + 1.0, WIN_W / 2), (E + r_bore - 1.0, WIN_W / 2)],
                      ORIFICE_Z - WIN_H / 2.0, WIN_H)
@@ -1373,6 +1458,12 @@ def build_print_parts():
     else:
         cap = _prism(_resample(soft_z(BTN_D, CAP_BOT, BTN_R)), CAP_BOT, CAP_T)
     cap = cap - _prism(tri_pts(E, 0.0, STEM_IN + CAP_POCKET_CLR), CAP_BOT - 0.5, CAP_POCKET_DEPTH + 0.5)
+    if STEM_CHAMFER > 0:
+        r0, c = STEM_IN + CAP_POCKET_CLR, STEM_CHAMFER
+        cap = cap - _tri_frustum(r0 + c, CAP_BOT - 0.01, r0, CAP_BOT + c)
+    if DISH_D > 0:
+        cx, cz, R = dish_sphere()
+        cap = cap - _m3().Manifold.sphere(R, 128).translate((cx, 0.0, cz))
     parts['Button_Cap'] = cap
     # ---------- Base_Ring ----------
     rg = _shell(0.0, 0.0, RING_H)

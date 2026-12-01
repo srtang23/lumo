@@ -67,3 +67,12 @@ Waist version with:
   back edge of the button sits CAP_PROUD below the cap.
 Checked: bottle 0.32 mm, sleeve 2.06 mm, cap wall around the stem 1.6 mm, nozzle cut clears the
 sleeve; no overlaps at rest or pressed.
+
+### Easier press (10° version)
+- **Finger dish**: Ø16 × 2 mm spherical scoop in the button top, square to the slope and centred
+  over the plunger axis, so the push goes straight down the stem (no tilting / binding).
+- **Less stem friction**: stem-hole clearance 0.25 → 0.35 mm, 0.5 mm chamfers on both ends of the
+  hole, on the stem tip and on the cap pocket mouth.
+- **Button 1.0 mm proud** of the rim (was 0.5).
+Checked: no overlaps at rest or pressed; dish edge 3.5 mm from the cap edge; cap wall around the
+stem pocket 1.6 mm.
