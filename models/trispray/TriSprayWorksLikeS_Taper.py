@@ -100,8 +100,8 @@ H_MAX = 200.0             # highest point of the slanted top (at the nozzle corn
 TOP_DROP = 6.0            # rim is this much lower at the back; the button sits at the low side
 PROFILE = 'taper'         # 'waist': straight body, S-curve into a waist, flared head
                           # 'taper': no waist -- wider base curving smoothly in to the head
-TAPER_BASE_W = 62.0       # 'taper': width at the very bottom (mm)
-TAPER_P = 2.0             # 'taper': curve shape; 1 = straight cone, higher = fuller low down
+TAPER_BASE_W = 68.0       # 'taper': width at the very bottom (mm)
+TAPER_P = 2.5             # 'taper': curve shape; 1 = straight cone, higher = fuller low down
 SHOULDER_Z = 140.0        # straight body below this (keeps the bottle fit and the base ring as before)
 NECK_Z = 168.0            # narrowest point of the waist
 NECK_S = 0.78             # outline scale at the waist (1.0 = WIDTH)
@@ -672,6 +672,24 @@ def shell(comp, d, z0, z1, op, body=None):
     return body
 
 
+def clip_join(comp, target, piece, z0, z1):
+    """Trim `piece` to the outer surface between z0 and z1 (so it can never poke through a
+    leaning wall), then join it to `target`."""
+    tool = shell(comp, 0.0, z0, z1, NEW)
+    cf = comp.features.combineFeatures
+    tools = adsk.core.ObjectCollection.create()
+    tools.add(tool)
+    ci = cf.createInput(piece, tools)
+    ci.operation = adsk.fusion.FeatureOperations.IntersectFeatureOperation
+    ci.isKeepToolBodies = False
+    cf.add(ci)
+    tools = adsk.core.ObjectCollection.create()
+    tools.add(piece)
+    ci = cf.createInput(target, tools)
+    ci.operation = adsk.fusion.FeatureOperations.JoinFeatureOperation
+    cf.add(ci)
+
+
 def ring_z(comp, d0, d1, z0, h, op, body=None):
     """Band between the scaled outline offsets d0 (outer, taken at the top so it never pokes
     through a narrowing wall) and d1 (inner, taken at z0)."""
@@ -769,7 +787,8 @@ def make_body(root):
                (E + n[0] * a1 + t[0] * w / 2.0, n[1] * a1 + t[1] * w / 2.0),
                (E + n[0] * a1 - t[0] * w / 2.0, n[1] * a1 - t[1] * w / 2.0),
                (E + n[0] * a0 - t[0] * w / 2.0, n[1] * a0 - t[1] * w / 2.0)]
-        prism(comp, pts, rib_z0, RIB_Z1 - rib_z0, JOIN, body)
+        rib = prism(comp, pts, rib_z0, RIB_Z1 - rib_z0, NEW).bodies.item(0)
+        clip_join(comp, body, rib, rib_z0 - 1.0, RIB_Z1 + 1.0)
     # floor ring that centres the bottle bottom
     annulus(comp, E, 0.0, RB, RB + FLOOR_RING_W, FLOOR_TOP_Z - 0.2, FLOOR_RING_H + 0.2, JOIN, body)
     # blind holes for the hub locating pins (from below)
@@ -1187,7 +1206,7 @@ def build_print_parts():
                (E + n[0] * a1 + t[0] * w / 2, n[1] * a1 + t[1] * w / 2),
                (E + n[0] * a1 - t[0] * w / 2, n[1] * a1 - t[1] * w / 2),
                (E + n[0] * a0 - t[0] * w / 2, n[1] * a0 - t[1] * w / 2)]
-        b = b + _prism(pts, rib_z0, RIB_Z1 - rib_z0)
+        b = b + (_prism(pts, rib_z0, RIB_Z1 - rib_z0) ^ _shell(0.0, rib_z0 - 1.0, RIB_Z1 + 1.0))
     b = b + _annulus(E, 0.0, RB, RB + FLOOR_RING_W, FLOOR_TOP_Z - 0.2, FLOOR_RING_H + 0.2)
     for a in PIN_ANGLES:
         b = b - _cyl(PIN_R * math.cos(math.radians(a)), PIN_R * math.sin(math.radians(a)),

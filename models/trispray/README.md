@@ -47,9 +47,11 @@ version adds. Magnets, pins, shims and assembly are as in the original script's 
 
 ## Works-like, tapered — no waist (`TriSprayWorksLikeS_Taper.py`, `print_taper/`)
 
-Same file with `PROFILE = 'taper'`: no neck. The base is wider (62 mm at the bottom) and the
-outline curves smoothly in (TAPER_P = 2, fuller low down) to the 53.8 mm head at z 182, straight
+Same file with `PROFILE = 'taper'`: no neck. The base is wider (68 mm at the bottom) and the
+outline curves smoothly in (TAPER_P = 2.5, full low down, rolling in toward the top; 61.1 mm at
+the bottle top) to the 53.8 mm head at z 182, straight
 above; same 6 mm slanted rim. The base ring tapers with the body (it still turns in 120° steps,
-the taper is the same on all three sides) and the ribs reach out to the wider wall.
-Checked: tightest bottle clearance 0.95 mm, cap wall around the stem 1.6 mm, no overlaps at rest or
+the taper is the same on all three sides) and the ribs reach out to the wider wall, trimmed to the
+outer surface so they never poke through the leaning wall.
+Checked: tightest bottle clearance 2.6 mm, cap wall around the stem 1.6 mm, no overlaps at rest or
 pressed. `python3 TriSprayWorksLikeS_Curved.py taper` writes `print_taper/TriSprayS_Taper_*.stl`.
