@@ -98,6 +98,10 @@ OUTLINE_STEP = 1.5        # fit-point spacing of the outline splines
 # --- curved silhouette (new) ---
 H_MAX = 200.0             # highest point of the slanted top (at the nozzle corner)
 TOP_DROP = 6.0            # rim is this much lower at the back; the button sits at the low side
+PROFILE = 'waist'         # 'waist': straight body, S-curve into a waist, flared head
+                          # 'taper': no waist -- wider base curving smoothly in to the head
+TAPER_BASE_W = 62.0       # 'taper': width at the very bottom (mm)
+TAPER_P = 2.0             # 'taper': curve shape; 1 = straight cone, higher = fuller low down
 SHOULDER_Z = 140.0        # straight body below this (keeps the bottle fit and the base ring as before)
 NECK_Z = 168.0            # narrowest point of the waist
 NECK_S = 0.78             # outline scale at the waist (1.0 = WIDTH)
@@ -288,7 +292,14 @@ def _smooth(t):
 
 
 def scale(z):
-    """Outline scale at height z: 1 -> NECK_S (S-curve) -> HEAD_S (flare) -> straight."""
+    """Outline scale at height z (1.0 = WIDTH).
+    'waist': 1 -> NECK_S (S-curve) -> HEAD_S (flare) -> straight.
+    'taper': TAPER_BASE_W at z = 0 easing in to HEAD_S at HEAD_Z, straight above."""
+    if PROFILE == 'taper':
+        if z >= HEAD_Z:
+            return HEAD_S
+        b = TAPER_BASE_W / WIDTH
+        return HEAD_S + (b - HEAD_S) * (1.0 - (max(z, 0.0) / HEAD_Z) ** TAPER_P)
     if z <= SHOULDER_Z:
         return 1.0
     if z <= NECK_Z:
@@ -624,10 +635,11 @@ def shell(comp, d, z0, z1, op, body=None):
         feats.append(feat)
         return feat.bodies.item(0) if feat.bodies.count else None
     pieces = []
-    a, b = z0, min(z1, SHOULDER_Z)
+    straight_to = SHOULDER_Z if PROFILE == 'waist' else -1.0
+    a, b = z0, min(z1, straight_to)
     if b > a + 1e-6:
         pieces.append(('prism', a, b))
-    a, b = max(z0, SHOULDER_Z), min(z1, HEAD_Z)
+    a, b = max(z0, straight_to), min(z1, HEAD_Z)
     if b > a + 1e-6:
         pieces.append(('loft', a, b))
     a, b = max(z0, HEAD_Z), z1
@@ -746,7 +758,7 @@ def make_body(root):
     # locating ribs from the walls to the bottle (only where there is a real gap)
     rib_z0 = FLOOR_TOP_Z + RIB_Z0_ABOVE_FLOOR
     for ang, w in ((180.0, REAR_RIB_W), (60.0, VRIB_W), (-60.0, VRIB_W)):
-        dist = ray_hit(E, 0.0, ang, IN_FINE)
+        dist = ray_hit(E, 0.0, ang, soft_z(WALL, rib_z0, step=0.3))
         h = dist - RB
         if h < 0.4:
             continue      # bottle sits straight against the wall here
@@ -878,7 +890,7 @@ def make_cap(root):
 
 def make_ring(root):
     comp = new_comp(root, 'Base_Ring')
-    body = soft_prism(comp, 0.0, 0.0, RING_H, NEW).bodies.item(0)
+    body = shell(comp, 0.0, 0.0, RING_H, NEW)
     body.name = 'Base_Ring'
     cylinder(comp, 0.0, 0.0, RING_BORE / 2.0, -0.5, RING_H + 1.0, CUT, body)
     cylinder(comp, 0.0, 0.0, RING_CB_D / 2.0, -0.5, RING_CB_DEPTH + 0.5, CUT, body)
@@ -892,8 +904,9 @@ def make_ring(root):
     for i, a in enumerate((0.0, 120.0, 240.0)):
         cnt = i + 1
         c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
-        loc = [(XMAX - MARK_DEPTH, -MARK_SIZE / 2.0), (XMAX + 1.0, -MARK_SIZE / 2.0),
-               (XMAX + 1.0, MARK_SIZE / 2.0), (XMAX - MARK_DEPTH, MARK_SIZE / 2.0)]
+        xm = XMAX * scale(zc)
+        loc = [(xm - MARK_DEPTH, -MARK_SIZE / 2.0), (xm + 1.0, -MARK_SIZE / 2.0),
+               (xm + 1.0, MARK_SIZE / 2.0), (xm - MARK_DEPTH, MARK_SIZE / 2.0)]
         pts = [(x * c - y * sn, x * sn + y * c) for (x, y) in loc]
         for j in range(cnt):
             z0 = zc + (j - (cnt - 1) / 2.0) * MARK_PITCH - MARK_SIZE / 2.0
@@ -967,9 +980,10 @@ def clearance():
 # =====================================================================
 def report():
     lines, warn = [], []
-    gaps = {ang: ray_hit(E, 0.0, ang, IN_FINE) - BOTTLE_OD / 2.0 for ang in (180.0, 60.0, -60.0)}
+    in_bt = soft_z(WALL, BODY_TOP_Z - 1.0, step=0.3)          # narrowest wall around the bottle
+    gaps = {ang: ray_hit(E, 0.0, ang, in_bt) - BOTTLE_OD / 2.0 for ang in (180.0, 60.0, -60.0)}
     min_gap = min(dist_to_outline(E + BOTTLE_OD / 2.0 * math.cos(math.radians(a)),
-                                  BOTTLE_OD / 2.0 * math.sin(math.radians(a)), IN_FINE)
+                                  BOTTLE_OD / 2.0 * math.sin(math.radians(a)), in_bt)
                   for a in range(-90, 91, 2))
     lines.append('Outline W%.1f x D%.1f, R%.0f corners; total height %.1f (cap top), rim %.1f'
                  % (WIDTH, DEPTH, CORNER_R, CAP_TOP, RIM_Z))
@@ -981,8 +995,13 @@ def report():
     lines.append('Orifice z %.1f at rest, %.1f pressed; %.1f mm inside the corner surface'
                  % (ORIFICE_Z, ORIFICE_Z - PUMP_STROKE, NOZZLE_X_OUT - ORIFICE_X))
     cg, cn, cz = clearance()
-    lines.append('Curved outline: straight to z %.0f, waist %.0f%% (W%.1f) at z %.0f, head %.0f%% (W%.1f) from z %.0f'
-                 % (SHOULDER_Z, 100 * NECK_S, WIDTH * NECK_S, NECK_Z, 100 * HEAD_S, WIDTH * HEAD_S, HEAD_Z))
+    if PROFILE == 'taper':
+        lines.append('Curved outline (taper, no waist): W%.1f at the bottom, W%.1f at the bottle top (z %.0f), '
+                     'head W%.1f from z %.0f' % (WIDTH * scale(0), WIDTH * scale(BODY_TOP_Z), BODY_TOP_Z,
+                                                 WIDTH * HEAD_S, HEAD_Z))
+    else:
+        lines.append('Curved outline: straight to z %.0f, waist %.0f%% (W%.1f) at z %.0f, head %.0f%% (W%.1f) from z %.0f'
+                     % (SHOULDER_Z, 100 * NECK_S, WIDTH * NECK_S, NECK_Z, 100 * HEAD_S, WIDTH * HEAD_S, HEAD_Z))
     lines.append('Rim slants %.1f mm: z %.1f at the back, %.1f at the nozzle corner' % (TOP_DROP, RIM_LO, RIM_HI))
     lines.append('Tightest inner-wall clearance %.2f mm (%s, z %.0f)' % (cg, cn, cz))
     lines.append('Nozzle opening %.1f x %.1f R%.1f, centre z %.1f (%.1f below the rim)'
@@ -1158,7 +1177,7 @@ def build_print_parts():
     b = _shell(0.0, RING_H_ZONE, SEAM_Z) - _shell(WALL, FLOOR_TOP_Z, SEAM_Z + 1.0)
     rib_z0 = FLOOR_TOP_Z + RIB_Z0_ABOVE_FLOOR
     for ang, w in ((180.0, REAR_RIB_W), (60.0, VRIB_W), (-60.0, VRIB_W)):
-        dist = ray_hit(E, 0.0, ang, IN_FINE)
+        dist = ray_hit(E, 0.0, ang, soft_z(WALL, rib_z0, step=0.3))
         if dist - RB < 0.4:
             continue
         n = (math.cos(math.radians(ang)), math.sin(math.radians(ang)))
@@ -1222,7 +1241,7 @@ def build_print_parts():
     cap = cap - _prism(tri_pts(E, 0.0, STEM_IN + CAP_POCKET_CLR), CAP_BOT - 0.5, CAP_POCKET_DEPTH + 0.5)
     parts['Button_Cap'] = cap
     # ---------- Base_Ring ----------
-    rg = _prism(_resample(soft(0.0)), 0.0, RING_H)
+    rg = _shell(0.0, 0.0, RING_H)
     rg = rg - _cyl(0.0, 0.0, RING_BORE / 2.0, -0.5, RING_H + 1.0)
     rg = rg - _cyl(0.0, 0.0, RING_CB_D / 2.0, -0.5, RING_CB_DEPTH + 0.5)
     for a in MAG_ANGLES:
@@ -1231,8 +1250,9 @@ def build_print_parts():
     zc = RING_H / 2.0
     for i, a in enumerate((0.0, 120.0, 240.0)):
         c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
-        loc = [(XMAX - MARK_DEPTH, -MARK_SIZE / 2.0), (XMAX + 1.0, -MARK_SIZE / 2.0),
-               (XMAX + 1.0, MARK_SIZE / 2.0), (XMAX - MARK_DEPTH, MARK_SIZE / 2.0)]
+        xm = XMAX * scale(zc)
+        loc = [(xm - MARK_DEPTH, -MARK_SIZE / 2.0), (xm + 1.0, -MARK_SIZE / 2.0),
+               (xm + 1.0, MARK_SIZE / 2.0), (xm - MARK_DEPTH, MARK_SIZE / 2.0)]
         pts = [(x * c - y * sn, x * sn + y * c) for (x, y) in loc]
         for j in range(i + 1):
             rg = rg - _prism(pts, zc + (j - i / 2.0) * MARK_PITCH - MARK_SIZE / 2.0, MARK_SIZE)
@@ -1272,11 +1292,15 @@ def _write_stl(path, man):
 
 
 if __name__ == '__main__' and adsk is None:
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'print')
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] in ('waist', 'taper'):
+        PROFILE = sys.argv[1]
+    sub = 'print' if PROFILE == 'waist' else 'print_taper'
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), sub)
     os.makedirs(out, exist_ok=True)
     print(report())
     print()
     for name, man in build_print_parts().items():
-        _write_stl(os.path.join(out, 'TriSprayS_Curved_%s.stl' % name), man)
+        _write_stl(os.path.join(out, 'TriSprayS_%s_%s.stl' % ('Curved' if PROFILE == 'waist' else 'Taper', name)), man)
         bb = man.bounding_box()
         print('%-12s %8.1f cm3  status %s  z %.1f..%.1f' % (name, man.volume() / 1000.0, man.status(), bb[2], bb[5]))

@@ -44,3 +44,12 @@ one per part, in assembly position (re-orient in the slicer; Top_Module prints b
 rim on the bed). Checked: all parts closed/manifold, no part overlaps another at rest or pressed.
 The STLs leave out the small cosmetic fillets (rim R2, tray floor R3, cap top R2) that the Fusion
 version adds. Magnets, pins, shims and assembly are as in the original script's notes.
+
+## Works-like, tapered — no waist (`TriSprayWorksLikeS_Taper.py`, `print_taper/`)
+
+Same file with `PROFILE = 'taper'`: no neck. The base is wider (62 mm at the bottom) and the
+outline curves smoothly in (TAPER_P = 2, fuller low down) to the 53.8 mm head at z 182, straight
+above; same 6 mm slanted rim. The base ring tapers with the body (it still turns in 120° steps,
+the taper is the same on all three sides) and the ribs reach out to the wider wall.
+Checked: tightest bottle clearance 0.95 mm, cap wall around the stem 1.6 mm, no overlaps at rest or
+pressed. `python3 TriSprayWorksLikeS_Curved.py taper` writes `print_taper/TriSprayS_Taper_*.stl`.
