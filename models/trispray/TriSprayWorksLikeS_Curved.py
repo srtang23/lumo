@@ -98,6 +98,11 @@ OUTLINE_STEP = 1.5        # fit-point spacing of the outline splines
 # --- curved silhouette (new) ---
 H_MAX = 200.0             # highest point of the slanted top (at the nozzle corner)
 TOP_DROP = 6.0            # rim is this much lower at the back; the button sits at the low side
+SLANT_DEG = None          # if set, overrides TOP_DROP: slant of the rim in degrees across the head
+SLANT_CAP = False         # True: button top cut parallel to the rim (slanted), rounded by CAP_TOP_R
+OUT_DIR = None            # STL folder / name tag for the plain-Python export (None = by PROFILE)
+OUT_TAG = None
+ROUND_TOP = False         # True: the STL export also rounds the rim (RIM_OUTER_R / TRAY_LIP_R) and cap top
 PROFILE = 'waist'         # 'waist': straight body, S-curve into a waist, flared head
                           # 'taper': no waist -- wider base curving smoothly in to the head
 TAPER_BASE_W = 68.0       # 'taper': width at the very bottom (mm)
@@ -356,6 +361,15 @@ OUT_FINE = soft(0.0, step=0.3)
 IN_FINE = soft(WALL, step=0.3)
 XMAX = max(p[0] for p in OUT_FINE)                      # nozzle corner apex
 DEPTH = XMAX - min(p[0] for p in OUT_FINE)
+XMIN = min(p[0] for p in OUT_FINE)
+XH0, XH1 = XMIN * HEAD_S, XMAX * HEAD_S                  # head outline, back / front
+if SLANT_DEG:
+    TOP_DROP = math.tan(math.radians(SLANT_DEG)) * (XH1 - XH0)
+_BD = TRAY_FLOOR_INSET + TRAY_FLOOR_R + BUTTON_GAP                        # = BTN_D (below)
+X_CB = (min(p[0] for p in soft_z(_BD, HEAD_Z + 1.0, max(_BD + BUTTON_CORNER_R, CORNER_R)))
+        if SLANT_CAP else XH0)                                             # back edge of the button
+# the stack is sized so the rim plane, measured over the back edge of the button, is the target
+RIM_TARGET = H_MAX - TOP_DROP * (XH1 - X_CB) / (XH1 - XH0)
 E = BOTTLE_OFFSET
 RB = BOTTLE_OD / 2.0 + BOTTLE_CLR
 _RIM_NO_RISER = (RING_H_ZONE + FLOOR_T + SHIM_NOM + BOTTLE_TOTAL_H + TOPPLATE_T + TOPPLATE_GAP
@@ -378,16 +392,19 @@ TRAY_FLOOR_BOT = ACT_TOP_Z + TOPPLATE_T + TOPPLATE_GAP
 TRAY_FLOOR_TOP = TRAY_FLOOR_BOT + TRAY_FLOOR_T
 CAP_BOT = TRAY_FLOOR_TOP + PUMP_STROKE + CAP_STROKE_MARGIN
 CAP_TOP = CAP_BOT + CAP_T
-RIM_Z = CAP_TOP - CAP_PROUD                              # LOW (back) side of the rim
-RIM_LO = RIM_Z
-RIM_HI = RIM_Z + TOP_DROP                                # = H_MAX at the nozzle corner
-XMIN = min(p[0] for p in OUT_FINE)
+RIM_Z = CAP_TOP - CAP_PROUD                              # rim plane over the back edge of the button
+RIM_LO = RIM_Z - TOP_DROP * (X_CB - XH0) / (XH1 - XH0)   # LOW (back) side of the rim
+RIM_HI = RIM_LO + TOP_DROP                               # = H_MAX at the nozzle corner
 
 
 def top_plane_z(x):
     """Rim plane: RIM_HI at the front of the head outline, RIM_LO at its back."""
-    x0, x1 = XMIN * HEAD_S, XMAX * HEAD_S
-    return RIM_LO + (RIM_HI - RIM_LO) * (x - x0) / (x1 - x0)
+    return RIM_LO + (RIM_HI - RIM_LO) * (x - XH0) / (XH1 - XH0)
+
+
+def cap_plane_z(x):
+    """Top of the button at rest: flat at CAP_TOP, or parallel to the rim (CAP_PROUD above it)."""
+    return top_plane_z(x) + CAP_PROUD if SLANT_CAP else CAP_TOP
 RIB_Z1 = BODY_TOP_Z - RIB_TOP_BELOW_BODY
 RING_H = RING_H_ZONE - RING_AX_CLR
 RING_CB_DEPTH = HUB_FLANGE_T + RING_AX_CLR
@@ -879,6 +896,36 @@ def make_top_module(root):
     return comp
 
 
+def cut_above(comp, body, z_at):
+    """Cut everything above the plane z = z_at(x) (linear in x, level in y)."""
+    sk = comp.sketches.add(comp.xZConstructionPlane)
+    sk.isVisible = False
+    big = 100.0
+    xa, xb = XMIN - big, XMAX + big
+    pts = [(xa, z_at(xa)), (xb, z_at(xb)), (xb, H_MAX + big), (xa, H_MAX + big)]
+    P = [sk.modelToSketchSpace(adsk.core.Point3D.create(cm(x), 0, cm(z))) for x, z in pts]
+    lines = sk.sketchCurves.sketchLines
+    l0 = lines.addByTwoPoints(P[0], P[1])
+    l1 = lines.addByTwoPoints(l0.endSketchPoint, P[2])
+    l2 = lines.addByTwoPoints(l1.endSketchPoint, P[3])
+    lines.addByTwoPoints(l2.endSketchPoint, l0.startSketchPoint)
+    ei = comp.features.extrudeFeatures.createInput(sk.profiles.item(0), CUT)
+    ei.setSymmetricExtent(VI(big), True)
+    ei.participantBodies = [body]
+    comp.features.extrudeFeatures.add(ei)
+
+
+def slanted_face_edges(body):
+    """Edges of the planar face that is tilted about Y (the slanted top)."""
+    for f in body.faces:
+        if f.geometry.surfaceType != adsk.core.SurfaceTypes.PlaneSurfaceType:
+            continue
+        ok, n = f.evaluator.getNormalAtPoint(f.pointOnFace)
+        if n.z > 0.5 and abs(n.x) > 1e-3:
+            return [e for e in f.edges]
+    return []
+
+
 def make_plunger(root):
     comp = new_comp(root, 'Plunger')
     r_bore = (ACT_D + SOCKET_FIT) / 2.0
@@ -899,10 +946,16 @@ def make_cap(root):
     comp = new_comp(root, 'Button_Cap')
     s = xy(comp, CAP_BOT)
     s.spline(soft_z(BTN_D, CAP_BOT, BTN_R))
-    body = extrude(comp, s.prof(), CAP_T, NEW).bodies.item(0)
-    body.name = 'Button_Cap'
-    fillet(comp, edges_where(body, lambda z0, z1, x, y, bb: near(z0, CAP_TOP) and near(z1, CAP_TOP)),
-           CAP_TOP_R, 'cap top edge')
+    if SLANT_CAP:
+        body = extrude(comp, s.prof(), cap_plane_z(XMAX) - CAP_BOT + 2.0, NEW).bodies.item(0)
+        body.name = 'Button_Cap'
+        cut_above(comp, body, cap_plane_z)
+        fillet(comp, slanted_face_edges(body), CAP_TOP_R, 'cap top edge')
+    else:
+        body = extrude(comp, s.prof(), CAP_T, NEW).bodies.item(0)
+        body.name = 'Button_Cap'
+        fillet(comp, edges_where(body, lambda z0, z1, x, y, bb: near(z0, CAP_TOP) and near(z1, CAP_TOP)),
+               CAP_TOP_R, 'cap top edge')
     prism(comp, tri_pts(E, 0.0, STEM_IN + CAP_POCKET_CLR), CAP_BOT - 0.5, CAP_POCKET_DEPTH + 0.5, CUT, body)
     return comp
 
@@ -1146,6 +1199,58 @@ def _loft(rings):
     return m3.Manifold(mesh)
 
 
+def _loft3(rows, c_bot, c_top):
+    """Closed solid through rows of 3D points (same count per row), fanned to the two centres."""
+    import numpy as np
+    m3 = _m3()
+    n = len(rows[0])
+    V = [p for row in rows for p in row]
+    F = []
+    R = len(rows)
+    for k in range(R - 1):
+        for i in range(n):
+            a, b = k * n + i, k * n + (i + 1) % n
+            c, d = (k + 1) * n + (i + 1) % n, (k + 1) * n + i
+            F += [(a, b, c), (a, c, d)]
+    cb = len(V); V.append(c_bot)
+    F += [(cb, (i + 1) % n, i) for i in range(n)]
+    ct = len(V); V.append(c_top)
+    L = (R - 1) * n
+    F += [(ct, L + i, L + (i + 1) % n) for i in range(n)]
+    return m3.Manifold(m3.Mesh(vert_properties=np.array(V, np.float32), tri_verts=np.array(F, np.uint32)))
+
+
+def _rounded_top(d, z0, ztop, r, corner_r=CORNER_R, steps=10):
+    """Head-scale prism (outline offset d) from z0 up to the plane ztop(x), its top edge rounded
+    with radius r. Only valid above HEAD_Z, where the outline no longer changes with height."""
+    zh = max(z0, HEAD_Z) + 1.0
+    base = _resample(soft_z(d, zh, corner_r))
+    tops = [ztop(x) for x, _ in base]
+    rows = [[(x, y, z0) for x, y in base]]
+    for t in (0.25, 0.5, 0.75, 1.0):
+        rows.append([(x, y, z0 + (zt - r - z0) * t) for (x, y), zt in zip(base, tops)])
+    if r > 0:
+        for a in [math.pi / 2 * k / steps for k in range(1, steps + 1)]:
+            ring = _resample(soft_z(d + r - r * math.cos(a), zh, corner_r))
+            rows.append([(x, y, zt - r + r * math.sin(a)) for (x, y), zt in zip(ring, tops)])
+    return _loft3(rows, (0.0, 0.0, z0), (0.0, 0.0, ztop(0.0)))
+
+
+def _flared_cut(d, z0, ztop, r, corner_r, steps=8, above=3.0):
+    """Cutter: outline offset d from z0 up to the plane ztop(x), flaring out with radius r at the
+    plane (rounds the edge it cuts), then straight up `above` mm."""
+    zh = max(z0, HEAD_Z) + 1.0
+    base = _resample(soft_z(d, zh, corner_r))
+    tops = [ztop(x) for x, _ in base]
+    rows = [[(x, y, z0) for x, y in base], [(x, y, zt - r) for (x, y), zt in zip(base, tops)]]
+    for a in [math.pi / 2 * k / steps for k in range(1, steps + 1)]:
+        ring = _resample(soft_z(d - r + r * math.cos(a), zh, corner_r))
+        rows.append([(x, y, zt - r + r * math.sin(a)) for (x, y), zt in zip(ring, tops)])
+    last = _resample(soft_z(d - r, zh, corner_r))
+    rows.append([(x, y, zt + above) for (x, y), zt in zip(last, tops)])
+    return _loft3(rows, (0.0, 0.0, z0), (0.0, 0.0, ztop(0.0) + above))
+
+
 def _shell(d, z0, z1, corner_r=CORNER_R, step=1.5):
     zs = sorted(set([z0, z1] + [z for z in loft_z(z0, z1, step) if z0 < z < z1]))
     return _loft([(z, _resample(soft_z(d, z, corner_r))) for z in zs])
@@ -1216,15 +1321,22 @@ def build_print_parts():
                      MAG_POCKET_D / 2.0, RING_H_ZONE - 0.5, MAG_POCKET_H + 0.5)
     parts['Body'] = b
     # ---------- Top_Module ----------
-    t = (_shell(0.0, SEAM_Z, RIM_HI + 2.0) ^ _below_rim()) - _shell(WALL, SEAM_Z - 0.5, TRAY_FLOOR_BOT)
+    if ROUND_TOP:
+        outer = _shell(0.0, SEAM_Z, HEAD_Z + 0.5) + _rounded_top(0.0, HEAD_Z, top_plane_z, RIM_OUTER_R)
+    else:
+        outer = _shell(0.0, SEAM_Z, RIM_HI + 2.0) ^ _below_rim()
+    t = outer - _shell(WALL, SEAM_Z - 0.5, TRAY_FLOOR_BOT)
     collar = _prism(_resample(soft_z(WALL - 0.5, SEAM_Z + 3.0)), SEAM_Z, 3.0) - \
         _prism(_resample(soft_z(LIP_IN_D, SEAM_Z)), SEAM_Z - 1, 5.0)
     lip = _prism(_resample(soft_z(LIP_OUT_D, SEAM_Z)), SEAM_Z - LIP_H, LIP_H + 1.0) - \
         _prism(_resample(soft_z(LIP_IN_D, SEAM_Z)), SEAM_Z - LIP_H - 1, LIP_H + 3.0)
     t = t + collar + lip
     tray = _loft([(TRAY_FLOOR_TOP, _resample(soft_z(TRAY_FLOOR_INSET, TRAY_FLOOR_TOP, BTN_R))),
-                  (RIM_LO, _resample(soft_z(TRAY_RIM_INSET, RIM_LO, BTN_R)))]) + \
-        _prism(_resample(soft_z(TRAY_RIM_INSET, RIM_LO, BTN_R)), RIM_LO - 0.01, RIM_HI - RIM_LO + 1.0)
+                  (RIM_LO, _resample(soft_z(TRAY_RIM_INSET, RIM_LO, BTN_R)))])
+    if ROUND_TOP:
+        tray = tray + _flared_cut(TRAY_RIM_INSET, RIM_LO - 0.01, top_plane_z, TRAY_LIP_R, BTN_R)
+    else:
+        tray = tray + _prism(_resample(soft_z(TRAY_RIM_INSET, RIM_LO, BTN_R)), RIM_LO - 0.01, RIM_HI - RIM_LO + 1.0)
     t = t - tray
     t = t - _prism(tri_pts(E, 0.0, STEM_IN + STEM_CLR), TRAY_FLOOR_BOT - 0.5, TRAY_FLOOR_T + 1.0)
     t = t + _annulus(E, 0.0, SLEEVE_ID / 2.0, SLEEVE_ID / 2.0 + SLEEVE_WALL, SLEEVE_BOT,
@@ -1256,7 +1368,10 @@ def build_print_parts():
                      ORIFICE_Z - WIN_H / 2.0, WIN_H)
     parts['Plunger'] = pl
     # ---------- Button_Cap ----------
-    cap = _prism(_resample(soft_z(BTN_D, CAP_BOT, BTN_R)), CAP_BOT, CAP_T)
+    if SLANT_CAP:
+        cap = _rounded_top(BTN_D, CAP_BOT, cap_plane_z, CAP_TOP_R if ROUND_TOP else 0.0, BTN_R)
+    else:
+        cap = _prism(_resample(soft_z(BTN_D, CAP_BOT, BTN_R)), CAP_BOT, CAP_T)
     cap = cap - _prism(tri_pts(E, 0.0, STEM_IN + CAP_POCKET_CLR), CAP_BOT - 0.5, CAP_POCKET_DEPTH + 0.5)
     parts['Button_Cap'] = cap
     # ---------- Base_Ring ----------
@@ -1314,12 +1429,12 @@ if __name__ == '__main__' and adsk is None:
     import sys
     if len(sys.argv) > 1 and sys.argv[1] in ('waist', 'taper'):
         PROFILE = sys.argv[1]
-    sub = 'print' if PROFILE == 'waist' else 'print_taper'
+    sub = OUT_DIR or ('print' if PROFILE == 'waist' else 'print_taper')
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), sub)
     os.makedirs(out, exist_ok=True)
     print(report())
     print()
     for name, man in build_print_parts().items():
-        _write_stl(os.path.join(out, 'TriSprayS_%s_%s.stl' % ('Curved' if PROFILE == 'waist' else 'Taper', name)), man)
+        _write_stl(os.path.join(out, 'TriSprayS_%s_%s.stl' % (OUT_TAG or ('Curved' if PROFILE == 'waist' else 'Taper'), name)), man)
         bb = man.bounding_box()
         print('%-12s %8.1f cm3  status %s  z %.1f..%.1f' % (name, man.volume() / 1000.0, man.status(), bb[2], bb[5]))

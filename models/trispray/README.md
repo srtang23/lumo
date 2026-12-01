@@ -55,3 +55,15 @@ the taper is the same on all three sides) and the ribs reach out to the wider wa
 outer surface so they never poke through the leaning wall.
 Checked: tightest bottle clearance 2.6 mm, cap wall around the stem 1.6 mm, no overlaps at rest or
 pressed. `python3 TriSprayWorksLikeS_Curved.py taper` writes `print_taper/TriSprayS_Taper_*.stl`.
+
+## Works-like, 10° slant (`TriSprayWorksLikeS_Slant10.py`, `print_slant10/`)
+
+Waist version with:
+- rim slanted 10° (9.2 mm across the 52.2 mm head), highest point 200 mm at the nozzle corner;
+- rounded top: rim outer edge R3, tray opening R1 (in the STLs as well as in Fusion);
+- slanted button: the cap top is cut parallel to the rim (0.5 mm proud of it) with an R2 edge, so it
+  is a wedge (6 mm thick at the back) that still travels straight down on the stem;
+- HEAD_Z 179 (head straight above the tray floor). The stack is sized so the rim plane over the
+  back edge of the button sits CAP_PROUD below the cap.
+Checked: bottle 0.32 mm, sleeve 2.06 mm, cap wall around the stem 1.6 mm, nozzle cut clears the
+sleeve; no overlaps at rest or pressed.
