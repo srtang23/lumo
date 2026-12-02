@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1008 372" width="1008" height="372">
+  <defs>
+    <clipPath id="wave">
+      <path d="M0,126 Q0,113 13,114 C80,119 170,126 240,96 C340,46 450,0 610,0 C760,0 860,20 998,69 Q1008,73 1008,84 L1008,360 Q1008,372 996,372 L12,372 Q0,372 0,360 Z"/>
+    </clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f7fd6"/>
+      <stop offset="0.45" stop-color="#5fa3e6"/>
+      <stop offset="0.8" stop-color="#a9cff2"/>
+      <stop offset="1" stop-color="#e4f0fb"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.72" cy="0.15" r="0.6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-60%" width="160%" height="220%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+    <filter id="softer" x="-30%" y="-60%" width="160%" height="220%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#wave)">
+    <rect width="1008" height="372" fill="url(#sky)"/>
+    <rect width="1008" height="372" fill="url(#glow)"/>
+    <!-- distant haze clouds -->
+    <g fill="#fff" opacity="0.55" filter="url(#softer)">
+      <ellipse cx="520" cy="120" rx="160" ry="28"/>
+      <ellipse cx="860" cy="150" rx="140" ry="24"/>
+    </g>
+    <!-- cumulus left -->
+    <g fill="#fff" filter="url(#soft)" opacity="0.95">
+      <ellipse cx="60" cy="250" rx="120" ry="48"/>
+      <ellipse cx="150" cy="220" rx="70" ry="50"/>
+      <ellipse cx="230" cy="245" rx="90" ry="40"/>
+      <ellipse cx="320" cy="270" rx="110" ry="36"/>
+    </g>
+    <!-- cumulus right -->
+    <g fill="#fff" filter="url(#soft)" opacity="0.92">
+      <ellipse cx="700" cy="70" rx="80" ry="26"/>
+      <ellipse cx="770" cy="55" rx="55" ry="30"/>
+      <ellipse cx="840" cy="72" rx="70" ry="22"/>
+    </g>
+    <!-- low cloud bank -->
+    <g fill="#fff" filter="url(#soft)">
+      <ellipse cx="180" cy="370" rx="260" ry="60"/>
+      <ellipse cx="520" cy="345" rx="150" ry="48"/>
+      <ellipse cx="640" cy="375" rx="240" ry="55"/>
+      <ellipse cx="900" cy="330" rx="140" ry="52"/>
+      <ellipse cx="990" cy="300" rx="80" ry="55"/>
+    </g>
+    <g fill="#fff" opacity="0.6" filter="url(#softer)">
+      <ellipse cx="420" cy="300" rx="120" ry="30"/>
+    </g>
+  </g>
+</svg>
