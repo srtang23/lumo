@@ -1,0 +1,116 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mist Layouts</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700&family=Merriweather:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fbf3e4}
+*{box-sizing:border-box;margin:0}
+body{background:#ececec;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px}
+.grid{display:grid;grid-template-columns:repeat(2,1008px);gap:40px}
+.tag{font:700 13px Inter,sans-serif;letter-spacing:.12em;color:#888;margin:0 0 10px 4px}
+.card{position:relative;width:1008px;height:560px;border-radius:14px;overflow:hidden}
+.card svg{position:absolute;inset:0;width:100%;height:100%}
+.prod{position:absolute;left:740px;top:110px;width:150px;height:340px;border-radius:10px;background:rgba(255,255,255,.92);
+  box-shadow:0 30px 50px -20px rgba(30,50,80,.35),0 2px 6px rgba(30,50,80,.08);display:grid;place-items:center}
+.prod::after{content:"";width:46px;height:46px;border-radius:50%;border:1.5px dashed #b9c4d2}
+.h1{position:absolute;left:48px;top:64px;color:var(--cream);font:700 26px Merriweather,Georgia,serif}
+.h2{position:absolute;left:48px;top:104px;color:rgba(251,243,228,.75);font:700 20px Merriweather,Georgia,serif}
+.lbl{position:absolute;left:48px;bottom:44px;color:var(--cream);font-weight:700;font-size:16px;letter-spacing:.14em}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute">
+<defs>
+  <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#6f97c6"/><stop offset=".55" stop-color="#8eafd6"/><stop offset="1" stop-color="#b3c6e0"/></linearGradient>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0"/></filter>
+  <filter id="wisp" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="22"/></filter>
+  <symbol id="sky" viewBox="0 0 1008 560">
+    <rect width="1008" height="560" fill="url(#haze)"/>
+    <g fill="#fff" filter="url(#wisp)"><ellipse cx="220" cy="470" rx="260" ry="26" opacity=".35"/><ellipse cx="520" cy="140" rx="200" ry="14" opacity=".2"/></g>
+    <rect width="1008" height="560" filter="url(#grain)"/>
+  </symbol>
+  <!-- the C sweep shape -->
+  <path id="back" d="M380,560 C420,470 470,380 560,330 C650,280 720,300 800,250 C880,200 930,140 1008,110 L1008,560 Z"/>
+  <path id="front" d="M300,560 C360,500 420,430 520,400 C640,365 700,390 790,340 C880,290 940,250 1008,240 L1008,560 Z"/>
+  <filter id="b40" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="40"/></filter>
+  <filter id="b18" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+  <filter id="b6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="b1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".6"/></filter>
+  <mask id="mSoft" maskUnits="userSpaceOnUse" x="0" y="0" width="1008" height="560">
+    <use href="#back" fill="#8a8a8a" filter="url(#b40)"/><use href="#front" fill="#fff" filter="url(#b40)"/></mask>
+  <mask id="mTight" maskUnits="userSpaceOnUse" x="0" y="0" width="1008" height="560">
+    <use href="#back" fill="#9a9a9a" filter="url(#b18)"/><use href="#front" fill="#fff" filter="url(#b18)"/></mask>
+  <!-- fog noise: white with alpha from turbulence -->
+  <filter id="fog" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".006 .011" numOctaves="5" seed="7"/>
+    <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.6 0 0 0 -.75"/>
+  </filter>
+  <filter id="fogFine" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".02 .035" numOctaves="4" seed="3"/>
+    <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2 0 0 0 -.7"/>
+  </filter>
+</defs></svg>
+
+<div class="grid">
+
+<div><p class="tag">C1</p><div class="card"><svg viewBox="0 0 1008 560">
+  <use href="#sky"/>
+  <!-- soft veil: layered blurs -->
+  <g mask="url(#mSoft)"><rect width="1008" height="560" fill="#fff" opacity=".9"/></g>
+  <use href="#front" fill="none" stroke="#fff" stroke-width="40" opacity=".55" filter="url(#b18)"/>
+  <g mask="url(#mTight)" opacity=".35"><rect width="1008" height="560" filter="url(#fogFine)"/></g>
+</svg><div class="h1">A Sense of Occasion</div><div class="h2">Beyond the Quick Fix</div><div class="lbl">BLUE SKY</div><div class="prod"></div></div></div>
+
+<div><p class="tag">C2</p><div class="card"><svg viewBox="0 0 1008 560">
+  <use href="#sky"/>
+  <!-- cloudy fog texture -->
+  <g mask="url(#mSoft)"><rect width="1008" height="560" fill="#fff" opacity=".35"/>
+    <rect width="1008" height="560" filter="url(#fog)"/><rect x="-20" y="-40" width="1100" height="640" filter="url(#fog)" opacity=".6" transform="translate(-60 20)"/></g>
+  <g mask="url(#mTight)" opacity=".5"><rect width="1008" height="560" filter="url(#fogFine)"/></g>
+</svg><div class="h1">A Sense of Occasion</div><div class="h2">Beyond the Quick Fix</div><div class="lbl">BLUE SKY</div><div class="prod"></div></div></div>
+
+<div><p class="tag">C3</p><div class="card"><svg viewBox="0 0 1008 560" id="s3">
+  <use href="#sky"/>
+  <g mask="url(#mSoft)" opacity=".45"><rect width="1008" height="560" fill="#fff"/></g>
+  <g id="p3" fill="#fff" filter="url(#b1)"></g>
+</svg><div class="h1">A Sense of Occasion</div><div class="h2">Beyond the Quick Fix</div><div class="lbl">BLUE SKY</div><div class="prod"></div></div></div>
+
+<div><p class="tag">C4</p><div class="card"><svg viewBox="0 0 1008 560" id="s4">
+  <use href="#sky"/>
+  <g mask="url(#mSoft)"><rect width="1008" height="560" fill="#fff" opacity=".3"/><rect width="1008" height="560" filter="url(#fog)"/></g>
+  <g id="p4" filter="url(#b1)"></g>
+</svg><div class="h1">A Sense of Occasion</div><div class="h2">Beyond the Quick Fix</div><div class="lbl">BLUE SKY</div><div class="prod"></div></div></div>
+
+</div>
+<script>
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const NS='http://www.w3.org/2000/svg';
+function gauss(r){return Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(2*Math.PI*r())}
+const ridge=document.getElementById('front'), ridgeB=document.getElementById('back');
+// keep only the curved part of each path (exclude the closing edges)
+function ridgeLen(p){return p.getTotalLength()-(1008+ (560-p.getPointAtLength(p.getTotalLength()).y))} 
+function sampleRidge(r){
+  const p = r()<.6?ridge:ridgeB, L=p===ridge?820:880, t=r()*L, a=p.getPointAtLength(t), b=p.getPointAtLength(Math.min(t+2,L+2));
+  let tx=b.x-a.x, ty=b.y-a.y, n=Math.hypot(tx,ty)||1; tx/=n; ty/=n;
+  return {x:a.x,y:a.y,tx,ty,nx:-ty,ny:tx}; // n points "below" the ridge (into shape)
+}
+function el(g,tag,at){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);g.appendChild(e)}
+
+// C3: fine droplet spray following the ridge
+(()=>{const r=rng(11),g=document.getElementById('p3');
+  for(let i=0;i<7000;i++){const s=sampleRidge(r);const d=Math.abs(gauss(r))*60*(r()<.25?2.2:1)-12;const j=gauss(r)*10;
+    const x=s.x-s.nx*d+s.tx*j, y=s.y-s.ny*d+s.ty*j; // minus: nx points up-left; push into shape
+    el(g,'circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:(.35+r()*r()*1.6).toFixed(2),opacity:(.25+r()*.7).toFixed(2)});}
+  for(let i=0;i<900;i++){const s=sampleRidge(r);const d=Math.abs(gauss(r))*45-8;const x=s.x-s.nx*d,y=s.y-s.ny*d,l=4+r()*14;
+    el(g,'line',{x1:x.toFixed(1),y1:y.toFixed(1),x2:(x+s.tx*l).toFixed(1),y2:(y+s.ty*l).toFixed(1),stroke:'#fff','stroke-width':.6,opacity:(.2+r()*.5).toFixed(2)});}
+})();
+
+// C4: fog + spray streaks radiating from the product nozzle
+(()=>{const r=rng(5),g=document.getElementById('p4'),N={x:815,y:112};
+  for(let i=0;i<5500;i++){const s=sampleRidge(r);const d=Math.abs(gauss(r))*70-10;const x=s.x-s.nx*d+gauss(r)*12,y=s.y-s.ny*d+gauss(r)*12;
+    el(g,'circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:(.3+r()*r()*1.3).toFixed(2),fill:'#fff',opacity:(.2+r()*.6).toFixed(2)});}
+  for(let i=0;i<1400;i++){const s=sampleRidge(r);const d=Math.abs(gauss(r))*70-10;const x=s.x-s.nx*d+gauss(r)*14,y=s.y-s.ny*d+gauss(r)*14;
+    let dx=x-N.x,dy=y-N.y,n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;const l=5+r()*18;
+    el(g,'line',{x1:x.toFixed(1),y1:y.toFixed(1),x2:(x+dx*l).toFixed(1),y2:(y+dy*l).toFixed(1),stroke:'#fff','stroke-width':.55,opacity:(.15+r()*.5).toFixed(2)});}
+})();
+</script>
+</body></html>
