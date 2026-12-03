@@ -1,0 +1,193 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Linen Sky Shot</title>
+<style>*{margin:0}body{background:#fff}svg{display:block}</style></head><body>
+<svg width="800" height="1000" viewBox="0 0 800 1000" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0f4a99"/><stop offset=".45" stop-color="#2a76c8"/><stop offset="1" stop-color="#86bbe8"/></linearGradient>
+  <radialGradient id="sun" cx=".85" cy=".08" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#cfe6ff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <filter id="cloud" x="-20%" y="-50%" width="140%" height="200%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".008 .016" numOctaves="5" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="90" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="7"/>
+  </filter>
+  <filter id="blur2"><feGaussianBlur stdDeviation="2"/></filter>
+  <filter id="blur6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="blur14" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .07 0"/></filter>
+
+  <!-- glass body -->
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#7fa9d6" stop-opacity=".85"/><stop offset=".08" stop-color="#e9f4ff" stop-opacity=".9"/>
+    <stop offset=".16" stop-color="#b9d6f2" stop-opacity=".62"/><stop offset=".55" stop-color="#cfe3f7" stop-opacity=".5"/>
+    <stop offset=".86" stop-color="#9fc2e6" stop-opacity=".62"/><stop offset=".94" stop-color="#eef6ff" stop-opacity=".85"/><stop offset="1" stop-color="#6f98c6" stop-opacity=".9"/></linearGradient>
+  <linearGradient id="liquidTint" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbeafb" stop-opacity=".35"/><stop offset="1" stop-color="#7fa8d8" stop-opacity=".35"/></linearGradient>
+  <linearGradient id="spec" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="specV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".2" stop-color="#fff" stop-opacity="1"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+  <mask id="specMask"><rect x="0" y="0" width="800" height="1000" fill="url(#specV)"/></mask>
+  <!-- brushed metal -->
+  <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#6d7680"/><stop offset=".18" stop-color="#e9eef2"/><stop offset=".32" stop-color="#9aa4ad"/>
+    <stop offset=".55" stop-color="#d7dde2"/><stop offset=".78" stop-color="#7f8992"/><stop offset=".9" stop-color="#c9d0d6"/><stop offset="1" stop-color="#5d666f"/></linearGradient>
+  <linearGradient id="white" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#cfd6de"/><stop offset=".2" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef1f4"/><stop offset=".9" stop-color="#c3ccd6"/><stop offset="1" stop-color="#aab4bf"/></linearGradient>
+  <clipPath id="bodyClip"><path d="M175,400 Q175,340 235,330 L425,330 Q485,340 485,400 L485,1010 L175,1010 Z"/></clipPath>
+  <linearGradient id="flute" x1="0" y1="0" x2="1" y2="0" spreadMethod="repeat" gradientUnits="userSpaceOnUse" x2="22">
+    <stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".3" stop-color="#fff" stop-opacity=".6"/><stop offset=".55" stop-color="#2f5f96" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+
+  <!-- linen -->
+  <pattern id="weave" patternUnits="userSpaceOnUse" width="900" height="900"><image href="../assets/linen-texture.png" width="900" height="900"/></pattern>
+  <linearGradient id="linenLight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf8f2"/><stop offset=".55" stop-color="#efe8dc"/><stop offset="1" stop-color="#d9cfbf"/></linearGradient>
+  <linearGradient id="linenBack" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3dacb"/><stop offset="1" stop-color="#bfb3a1"/></linearGradient>
+
+  <radialGradient id="petal" cx=".5" cy=".9" r=".9"><stop offset="0" stop-color="#5d86cf"/><stop offset=".5" stop-color="#8fb0ea"/><stop offset="1" stop-color="#c3d5f6"/></radialGradient>
+  <g id="flower">
+    <g>
+      <ellipse cx="0" cy="-22" rx="15" ry="23" fill="url(#petal)"/><ellipse cx="0" cy="-22" rx="15" ry="23" fill="url(#petal)" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-22" rx="15" ry="23" fill="url(#petal)" transform="rotate(144)"/><ellipse cx="0" cy="-22" rx="15" ry="23" fill="url(#petal)" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-22" rx="15" ry="23" fill="url(#petal)" transform="rotate(288)"/>
+    </g>
+    <g stroke="#3e64a8" stroke-width=".9" opacity=".55" fill="none">
+      <path d="M0,-6 L0,-38"/><path d="M0,-6 L0,-38" transform="rotate(72)"/><path d="M0,-6 L0,-38" transform="rotate(144)"/><path d="M0,-6 L0,-38" transform="rotate(216)"/><path d="M0,-6 L0,-38" transform="rotate(288)"/>
+    </g>
+    <circle r="7" fill="#f4e7b0"/><circle r="3.5" fill="#fff8d8"/>
+  </g>
+<linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a9bd3"/><stop offset=".55" stop-color="#8db4de"/><stop offset="1" stop-color="#b3cde8"/></linearGradient>
+  <linearGradient id="sheetTone" x1="0" y1="0" x2=".4" y2="1"><stop offset=".35" stop-color="#cfdcec" stop-opacity=".35"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#f6efe2" stop-opacity=".25"/></linearGradient>
+  <filter id="crinkle" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="turbulence" baseFrequency=".006 .022" numOctaves="4" seed="12" result="cr"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".0025 .006" numOctaves="3" seed="4" result="fold"/>
+    <feComposite in="cr" in2="fold" operator="arithmetic" k2=".22" k3=".78" result="hgt"/>
+    <feColorMatrix in="hgt" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="a"/>
+    <feDiffuseLighting in="a" surfaceScale="7" diffuseConstant="1.05" lighting-color="#fff" result="lit"><feDistantLight azimuth="225" elevation="58"/></feDiffuseLighting>
+    <feColorMatrix in="lit" values=".24 0 0 0 .765  .24 0 0 0 .775  .23 0 0 0 .795  0 0 0 0 1"/>
+  </filter>
+  <filter id="cumulus" x="-30%" y="-60%" width="160%" height="220%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="5" seed="9" result="n"/>
+    <feDisplacementMap in="SourceAlpha" in2="n" scale="38" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+    <feGaussianBlur in="shape" stdDeviation="3.5" result="soft"/>
+    <feGaussianBlur in="shape" stdDeviation="12" result="hgt0"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="4" seed="2" result="puff"/>
+    <feComposite in="hgt0" in2="puff" operator="arithmetic" k1="0" k2="1" k3=".25" k4="0" result="hgt"/>
+    <feDiffuseLighting in="hgt" surfaceScale="9" diffuseConstant="1.1" lighting-color="#fff" result="lit"><feDistantLight azimuth="235" elevation="35"/></feDiffuseLighting>
+    <feColorMatrix in="lit" values=".36 0 0 0 .66  .34 0 0 0 .68  .3 0 0 0 .73  0 0 0 0 1" result="tint"/>
+    <feComposite in="tint" in2="soft" operator="in"/>
+  </filter>
+<radialGradient id="puffG" cx=".38" cy=".3" r=".75">
+    <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f2f5f9"/><stop offset=".85" stop-color="#cdd8e6"/><stop offset="1" stop-color="#b9c8dc" stop-opacity=".0"/></radialGradient>
+  <filter id="puffSoft" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+<filter id="cumulus2" x="-20%" y="-40%" width="140%" height="180%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="4" seed="6" result="n"/>
+    <feDisplacementMap in="SourceAlpha" in2="n" scale="22" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+    <feGaussianBlur in="shape" stdDeviation="2.4" result="soft"/>
+    <feGaussianBlur in="shape" stdDeviation="9" result="hgt"/>
+    <feDiffuseLighting in="hgt" surfaceScale="7" diffuseConstant="1.15" lighting-color="#fff" result="lit"><feDistantLight azimuth="240" elevation="42"/></feDiffuseLighting>
+    <feColorMatrix in="lit" values=".3 0 0 0 .72  .27 0 0 0 .75  .23 0 0 0 .8  0 0 0 0 1" result="tint"/>
+    <feComposite in="tint" in2="soft" operator="in"/>
+  </filter>
+<radialGradient id="dome"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#e2e2e2"/><stop offset=".75" stop-color="#9a9a9a"/><stop offset="1" stop-color="#000"/></radialGradient>
+  <filter id="cumulus3" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".025" numOctaves="4" seed="6" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="10" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feColorMatrix in="d" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="h0"/>
+    <feGaussianBlur in="h0" stdDeviation="7" result="h"/>
+    <feDiffuseLighting in="h" surfaceScale="26" diffuseConstant="1.1" lighting-color="#fff" result="lit"><feDistantLight azimuth="235" elevation="40"/></feDiffuseLighting>
+    <feColorMatrix in="lit" values=".3 0 0 0 .72  .27 0 0 0 .75  .23 0 0 0 .8  0 0 0 0 1" result="tint"/>
+    <feColorMatrix in="d" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4.5 0 0 0 -.45" result="a0"/>
+    <feGaussianBlur in="a0" stdDeviation="1.6" result="a"/>
+    <feComposite in="tint" in2="a" operator="in" result="c"/>
+    <feGaussianBlur in="c" stdDeviation="1.6"/>
+  </filter>
+</defs>
+
+<g id="background"><image href="../assets/linen-curtain-background.png" width="800" height="1000"/></g>
+
+<!-- BOTTLE -->
+<g>
+  <!-- soft shadow of linen on bottle side handled later; body -->
+  <path d="M175,400 Q175,340 235,330 L425,330 Q485,340 485,400 L485,1010 L175,1010 Z" fill="url(#glass)"/>
+  <g clip-path="url(#bodyClip)">
+    <!-- liquid -->
+    <rect x="175" y="372" width="310" height="640" fill="url(#liquidTint)"/>
+    <path d="M175,372 Q330,384 485,372" fill="none" stroke="#fff" stroke-width="2.5" opacity=".75"/>
+    <path d="M175,376 Q330,390 485,376" fill="none" stroke="#5b86bb" stroke-width="1.2" opacity=".35"/>
+    <!-- fluted base section -->
+    <rect x="175" y="800" width="310" height="210" fill="url(#flute)"/>
+    <rect x="175" y="800" width="310" height="2" fill="#fff" opacity=".7"/>
+    <!-- frosted label, no branding -->
+    <rect x="205" y="520" width="250" height="230" rx="6" fill="#f4f8fc" opacity=".72"/>
+    <rect x="232" y="556" width="196" height="1.6" fill="#a6b2bf"/>
+    <rect x="232" y="714" width="196" height="1.6" fill="#a6b2bf"/>
+    <!-- refraction of sky/linen through glass -->
+    <path d="M400,330 C470,420 470,600 430,1010" stroke="#efe8dc" stroke-width="40" fill="none" opacity=".25" filter="url(#blur14)"/>
+    <!-- speculars -->
+    <g mask="url(#specMask)">
+      <rect x="197" y="345" width="16" height="660" fill="url(#spec)"/>
+      <rect x="222" y="360" width="5" height="640" fill="url(#spec)" opacity=".6"/>
+      <rect x="452" y="350" width="10" height="650" fill="url(#spec)" opacity=".7"/>
+    </g>
+    <!-- edge darkening -->
+    <rect x="175" y="330" width="8" height="680" fill="#1d4a82" opacity=".35" filter="url(#blur2)"/>
+    <rect x="478" y="330" width="8" height="680" fill="#1d4a82" opacity=".35" filter="url(#blur2)"/>
+    <!-- condensation droplets -->
+    <g id="drops"></g>
+  </g>
+  <!-- shoulder highlight -->
+  <path d="M190,385 Q195,345 240,338 L300,336" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85" filter="url(#blur2)"/>
+  <!-- collar -->
+  <rect x="262" y="290" width="136" height="44" rx="5" fill="url(#metal)"/>
+  <rect x="262" y="300" width="136" height="1.4" fill="#fff" opacity=".5"/>
+  <rect x="262" y="322" width="136" height="1.4" fill="#4d565e" opacity=".5"/>
+  <!-- actuator -->
+  <rect x="276" y="168" width="108" height="124" rx="8" fill="url(#white)"/>
+  <ellipse cx="330" cy="170" rx="54" ry="10" fill="#f8fafc"/>
+  <ellipse cx="330" cy="170" rx="54" ry="10" fill="none" stroke="#c3ccd6" stroke-width="1.2"/>
+  <rect x="276" y="278" width="108" height="14" fill="#000" opacity=".06"/>
+  <circle cx="352" cy="212" r="5" fill="#6d7884"/><circle cx="352" cy="212" r="2.4" fill="#2f3842"/>
+</g>
+
+<!-- FLAX FLOWERS on the shoulder -->
+<g>
+  <path d="M120,420 C150,370 190,330 230,300" stroke="#6f8f4e" stroke-width="3" fill="none"/>
+  <path d="M150,372 C130,350 118,330 112,300" stroke="#6f8f4e" stroke-width="2.4" fill="none"/>
+  <path d="M175,345 C165,320 168,300 180,282" stroke="#6f8f4e" stroke-width="2" fill="none"/>
+  <use href="#flower" transform="translate(232,298) rotate(12) scale(1.05)"/>
+  <use href="#flower" transform="translate(110,296) rotate(-18) scale(.85)"/>
+  <use href="#flower" transform="translate(182,276) rotate(30) scale(.7)"/>
+  <g fill="#6f8f4e"><ellipse cx="140" cy="390" rx="10" ry="3.5" transform="rotate(-40 140 390)"/><ellipse cx="200" cy="326" rx="9" ry="3" transform="rotate(-50 200 326)"/></g>
+</g>
+
+<!-- airy mist drifting from the nozzle -->
+<g filter="url(#blur14)" fill="#fff">
+  <ellipse cx="470" cy="205" rx="70" ry="22" opacity=".45"/>
+  <ellipse cx="560" cy="190" rx="90" ry="30" opacity=".3"/>
+  <ellipse cx="660" cy="170" rx="100" ry="34" opacity=".18"/>
+</g>
+
+<rect width="800" height="1000" filter="url(#grain)"/>
+</svg>
+<script>
+const NS0="http://www.w3.org/2000/svg";
+
+// cumulus from shaded puffs: big base lobes, smaller bright tops, flatter darker underside
+(()=>{const g=document.getElementById('cloudPuffs');if(!g)return;let a2=31;const R=()=>{a2|=0;a2=a2+0x6D2B79F5|0;let t=Math.imul(a2^a2>>>15,1|a2);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const list=[];
+ for(let i=0;i<70;i++){const u=R(),x=470+u*420,top=470-150*Math.sin(Math.PI*Math.min(1,(x-470)/360))*(0.7+0.3*R());
+   const y=top+R()*(500-top);const r=18+R()*46*(1-(500-y)/260*0.4);list.push([x,y,r]);}
+ list.sort((p,q)=>q[1]-p[1]); // lower puffs first so the lit tops sit in front
+ for(const [x,y,r] of list){const c=document.createElementNS(NS0,'circle');c.setAttribute('fill','url(#dome)');c.setAttribute('style','mix-blend-mode:lighten');c.setAttribute('cx',x.toFixed(1));c.setAttribute('cy',y.toFixed(1));c.setAttribute('r',r.toFixed(1));g.appendChild(c)}
+ const bk=document.createElementNS(NS0,'rect');bk.setAttribute('x',380);bk.setAttribute('y',230);bk.setAttribute('width',560);bk.setAttribute('height',360);bk.setAttribute('fill','#000');g.insertBefore(bk,g.firstChild);
+})();
+
+if(location.search.includes("bg")){document.querySelectorAll("svg > g:not(#background), svg > path").forEach(e=>e.remove())}
+
+// condensation droplets
+let a=17;const r=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const g=document.getElementById('drops'),NS='http://www.w3.org/2000/svg';
+for(let i=0;i<140;i++){const x=180+r()*300,y=380+r()*620;if(x>205&&x<455&&y>520&&y<750)continue;const s=.8+r()*r()*4;
+  const c=document.createElementNS(NS,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',s);c.setAttribute('fill','#2c5c94');c.setAttribute('opacity',.22);g.appendChild(c);
+  const h=document.createElementNS(NS,'circle');h.setAttribute('cx',x-s*.35);h.setAttribute('cy',y-s*.35);h.setAttribute('r',s*.45);h.setAttribute('fill','#fff');h.setAttribute('opacity',.85);g.appendChild(h);}
+
+</script>
+</body></html>
