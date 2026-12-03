@@ -18,15 +18,19 @@ svg.full{position:absolute;left:0;top:0}
 <svg width="0" height="0" style="position:absolute"><defs>
   <!-- linen weave: crossed directional noise, darkened threads + light slubs, kept inside the shape -->
   <filter id="linen" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1200" height="800" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency=".02 1.1" numOctaves="2" seed="1" result="h"/>
-    <feTurbulence type="fractalNoise" baseFrequency="1.1 .02" numOctaves="2" seed="5" result="v"/>
-    <feComposite in="h" in2="v" operator="arithmetic" k2=".5" k3=".5" result="w"/>
-    <feColorMatrix in="w" values="0 0 0 0 .15  0 0 0 0 .18  0 0 0 0 .24  -.55 0 0 0 .32" result="dark"/>
-    <feColorMatrix in="w" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  .7 0 0 0 -.3" result="light"/>
-    <feComposite in="dark" in2="SourceGraphic" operator="in" result="d2"/>
-    <feComposite in="light" in2="SourceGraphic" operator="in" result="l2"/>
-    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d2"/><feMergeNode in="l2"/></feMerge>
+    <!-- soft creases: low-frequency relief lit from the top left -->
+    <feTurbulence type="fractalNoise" baseFrequency=".004 .011" numOctaves="3" seed="21" result="cr"/>
+    <feColorMatrix in="cr" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="crA"/>
+    <feGaussianBlur in="crA" stdDeviation="3" result="crB"/>
+    <feDiffuseLighting in="crB" surfaceScale="16" diffuseConstant="1" lighting-color="#fff" result="lit"><feDistantLight azimuth="235" elevation="52"/></feDiffuseLighting>
+    <feColorMatrix in="lit" values=".26 0 0 0 .8  .26 0 0 0 .8  .26 0 0 0 .8  0 0 0 0 1" result="shade"/>
+    <feBlend in="SourceGraphic" in2="shade" mode="multiply" result="base"/>
+    <feComposite in="base" in2="SourceGraphic" operator="in"/>
   </filter>
+  <pattern id="lt0" patternUnits="userSpaceOnUse" width="1200" height="1200" x="0" y="0"><image href="../assets/linen-texture.png" width="1200" height="1200"/></pattern>
+  <pattern id="lt1" patternUnits="userSpaceOnUse" width="1200" height="1200" x="-137" y="-311"><image href="../assets/linen-texture.png" width="1200" height="1200"/></pattern>
+  <pattern id="lt2" patternUnits="userSpaceOnUse" width="1200" height="1200" x="-61" y="-517"><image href="../assets/linen-texture.png" width="1200" height="1200"/></pattern>
+  <pattern id="lt3" patternUnits="userSpaceOnUse" width="1200" height="1200" x="-190" y="-89"><image href="../assets/linen-texture.png" width="1200" height="1200"/></pattern>
   <filter id="liftUp" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1200" height="800"><feDropShadow dx="0" dy="-6" stdDeviation="9" flood-color="#1e3350" flood-opacity=".2"/></filter>
   <filter id="liftOut" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1200" height="800"><feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#1e3350" flood-opacity=".2"/></filter>
   <filter id="liftDown" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1200" height="800"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1e3350" flood-opacity=".22"/></filter>
@@ -41,10 +45,10 @@ svg.full{position:absolute;left:0;top:0}
 <div><p class="tag">F1</p><div class="card">
   <svg class="full" width="1000" height="580">
     <image href="../assets/fog-sky-curved@2x.png" width="1000" height="580" preserveAspectRatio="xMidYMid slice"/>
-    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#dde6f0" d="M0,380 C260,310 540,250 1000,110 L1000,580 L0,580 Z"/><path fill="url(#sheen)" d="M0,380 C260,310 540,250 1000,110 L1000,580 L0,580 Z"/></g>
-    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#f3efe7" d="M0,440 C300,370 600,330 1000,240 L1000,580 L0,580 Z"/><path fill="url(#sheen)" d="M0,440 C300,370 600,330 1000,240 L1000,580 L0,580 Z"/></g>
-    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#c8d7e7" d="M0,505 C320,445 640,420 1000,365 L1000,580 L0,580 Z"/><path fill="url(#sheen)" d="M0,505 C320,445 640,420 1000,365 L1000,580 L0,580 Z"/></g>
-    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#faf8f3" d="M0,560 C360,520 700,500 1000,470 L1000,580 L0,580 Z"/><path fill="url(#sheen)" d="M0,560 C360,520 700,500 1000,470 L1000,580 L0,580 Z"/></g>
+    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#d3dde8" d="M0,380 C260,310 540,250 1000,110 L1000,580 L0,580 Z"/><path fill="url(#lt1)" d="M0,380 C260,310 540,250 1000,110 L1000,580 L0,580 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M0,380 C260,310 540,250 1000,110 L1000,580 L0,580 Z"/></g>
+    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#e9e1d2" d="M0,440 C300,370 600,330 1000,240 L1000,580 L0,580 Z"/><path fill="url(#lt2)" d="M0,440 C300,370 600,330 1000,240 L1000,580 L0,580 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M0,440 C300,370 600,330 1000,240 L1000,580 L0,580 Z"/></g>
+    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#bccbdb" d="M0,505 C320,445 640,420 1000,365 L1000,580 L0,580 Z"/><path fill="url(#lt3)" d="M0,505 C320,445 640,420 1000,365 L1000,580 L0,580 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M0,505 C320,445 640,420 1000,365 L1000,580 L0,580 Z"/></g>
+    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#f1ece2" d="M0,560 C360,520 700,500 1000,470 L1000,580 L0,580 Z"/><path fill="url(#lt0)" d="M0,560 C360,520 700,500 1000,470 L1000,580 L0,580 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M0,560 C360,520 700,500 1000,470 L1000,580 L0,580 Z"/></g>
     <rect width="1000" height="580" filter="url(#grain)"/>
   </svg>
   <div class="shadow" style="left:690px;top:476px;width:170px;height:24px"></div>
@@ -56,10 +60,10 @@ svg.full{position:absolute;left:0;top:0}
 <div><p class="tag">F2</p><div class="card">
   <svg class="full" width="1000" height="580">
     <image href="../assets/fog-sky-curved@2x.png" width="1000" height="580" preserveAspectRatio="xMidYMid slice"/>
-    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#dde6f0" d="M0,310 C200,280 420,350 640,318 C800,296 900,290 1000,298 L1000,580 L0,580 Z"/><path fill="url(#sheen)" d="M0,310 C200,280 420,350 640,318 C800,296 900,290 1000,298 L1000,580 L0,580 Z"/></g>
-    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#f3efe7" d="M0,370 C220,340 430,405 650,372 C820,348 920,342 1000,352 L1000,580 L0,580 Z"/><path fill="url(#sheen)" d="M0,370 C220,340 430,405 650,372 C820,348 920,342 1000,352 L1000,580 L0,580 Z"/></g>
-    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#cbd9e8" d="M0,432 C240,402 450,465 660,432 C830,408 930,402 1000,412 L1000,580 L0,580 Z"/><path fill="url(#sheen)" d="M0,432 C240,402 450,465 660,432 C830,408 930,402 1000,412 L1000,580 L0,580 Z"/></g>
-    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#faf8f3" d="M0,494 C260,464 470,525 680,492 C840,470 940,462 1000,472 L1000,580 L0,580 Z"/><path fill="url(#sheen)" d="M0,494 C260,464 470,525 680,492 C840,470 940,462 1000,472 L1000,580 L0,580 Z"/>
+    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#d3dde8" d="M0,310 C200,280 420,350 640,318 C800,296 900,290 1000,298 L1000,580 L0,580 Z"/><path fill="url(#lt1)" d="M0,310 C200,280 420,350 640,318 C800,296 900,290 1000,298 L1000,580 L0,580 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M0,310 C200,280 420,350 640,318 C800,296 900,290 1000,298 L1000,580 L0,580 Z"/></g>
+    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#e9e1d2" d="M0,370 C220,340 430,405 650,372 C820,348 920,342 1000,352 L1000,580 L0,580 Z"/><path fill="url(#lt2)" d="M0,370 C220,340 430,405 650,372 C820,348 920,342 1000,352 L1000,580 L0,580 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M0,370 C220,340 430,405 650,372 C820,348 920,342 1000,352 L1000,580 L0,580 Z"/></g>
+    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#bccbdb" d="M0,432 C240,402 450,465 660,432 C830,408 930,402 1000,412 L1000,580 L0,580 Z"/><path fill="url(#lt3)" d="M0,432 C240,402 450,465 660,432 C830,408 930,402 1000,412 L1000,580 L0,580 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M0,432 C240,402 450,465 660,432 C830,408 930,402 1000,412 L1000,580 L0,580 Z"/></g>
+    <g filter="url(#liftUp)"><path filter="url(#linen)" fill="#f1ece2" d="M0,494 C260,464 470,525 680,492 C840,470 940,462 1000,472 L1000,580 L0,580 Z"/><path fill="url(#lt0)" d="M0,494 C260,464 470,525 680,492 C840,470 940,462 1000,472 L1000,580 L0,580 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M0,494 C260,464 470,525 680,492 C840,470 940,462 1000,472 L1000,580 L0,580 Z"/>
       <path fill="url(#sheen)" d="M0,494 C260,464 470,525 680,492 C840,470 940,462 1000,472 L1000,580 L0,580 Z"/></g>
     <rect width="1000" height="580" filter="url(#grain)"/>
   </svg>
@@ -72,10 +76,10 @@ svg.full{position:absolute;left:0;top:0}
 <div><p class="tag">F3</p><div class="card">
   <svg class="full" width="1000" height="580">
     <image href="../assets/fog-sky-curved@2x.png" width="1000" height="580" preserveAspectRatio="xMidYMid slice"/>
-    <g filter="url(#liftDown)"><path filter="url(#linen)" fill="none" stroke="#dde6f0" stroke-width="86" d="M-80,470 C220,400 430,150 1080,110"/></g>
-    <g filter="url(#liftDown)"><path filter="url(#linen)" fill="none" stroke="#f3efe7" stroke-width="58" d="M-80,540 C260,470 500,280 1080,250"/></g>
-    <g filter="url(#liftDown)"><path filter="url(#linen)" fill="none" stroke="#c8d7e7" stroke-width="34" d="M-80,600 C300,540 580,400 1080,370"/></g>
-    <g filter="url(#liftUp)"><rect filter="url(#linen)" x="0" y="488" width="1000" height="92" fill="#ebe5da"/></g>
+    <g filter="url(#liftDown)"><path filter="url(#linen)" fill="none" stroke="#d3dde8" stroke-width="86" d="M-80,470 C220,400 430,150 1080,110"/><path fill="none" stroke="url(#lt0)" stroke-width="86" d="M-80,470 C220,400 430,150 1080,110" style="mix-blend-mode:overlay"/></g>
+    <g filter="url(#liftDown)"><path filter="url(#linen)" fill="none" stroke="#e9e1d2" stroke-width="58" d="M-80,540 C260,470 500,280 1080,250"/><path fill="none" stroke="url(#lt1)" stroke-width="58" d="M-80,540 C260,470 500,280 1080,250" style="mix-blend-mode:overlay"/></g>
+    <g filter="url(#liftDown)"><path filter="url(#linen)" fill="none" stroke="#bccbdb" stroke-width="34" d="M-80,600 C300,540 580,400 1080,370"/><path fill="none" stroke="url(#lt2)" stroke-width="34" d="M-80,600 C300,540 580,400 1080,370" style="mix-blend-mode:overlay"/></g>
+    <g filter="url(#liftUp)"><rect filter="url(#linen)" x="0" y="488" width="1000" height="92" fill="#e3dacb"/><rect x="0" y="488" width="1000" height="92" fill="url(#lt3)" style="mix-blend-mode:overlay"/></g>
     <rect x="0" y="488" width="1000" height="1.5" fill="#fff" opacity=".7"/>
     <rect width="1000" height="580" filter="url(#grain)"/>
   </svg>
@@ -88,11 +92,11 @@ svg.full{position:absolute;left:0;top:0}
 <div><p class="tag">F4</p><div class="card">
   <svg class="full" width="1000" height="580">
     <clipPath id="a4"><path d="M560,480 L560,250 A150,150 0 0 1 860,250 L860,480 Z"/></clipPath>
-    <g filter="url(#liftOut)"><path filter="url(#linen)" fill="#e7e0d4" d="M410,480 L410,250 A300,300 0 0 1 1010,250 L1010,480 Z"/><path fill="url(#sheen)" d="M410,480 L410,250 A300,300 0 0 1 1010,250 L1010,480 Z"/></g>
-    <g filter="url(#liftOut)"><path filter="url(#linen)" fill="#d6e2ee" d="M460,480 L460,250 A250,250 0 0 1 960,250 L960,480 Z"/><path fill="url(#sheen)" d="M460,480 L460,250 A250,250 0 0 1 960,250 L960,480 Z"/></g>
-    <g filter="url(#liftOut)"><path filter="url(#linen)" fill="#f6f3ee" d="M510,480 L510,250 A200,200 0 0 1 910,250 L910,480 Z"/><path fill="url(#sheen)" d="M510,480 L510,250 A200,200 0 0 1 910,250 L910,480 Z"/></g>
+    <g filter="url(#liftOut)"><path filter="url(#linen)" fill="#ddd3c2" d="M410,480 L410,250 A300,300 0 0 1 1010,250 L1010,480 Z"/><path fill="url(#lt1)" d="M410,480 L410,250 A300,300 0 0 1 1010,250 L1010,480 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M410,480 L410,250 A300,300 0 0 1 1010,250 L1010,480 Z"/></g>
+    <g filter="url(#liftOut)"><path filter="url(#linen)" fill="#c8d5e3" d="M460,480 L460,250 A250,250 0 0 1 960,250 L960,480 Z"/><path fill="url(#lt2)" d="M460,480 L460,250 A250,250 0 0 1 960,250 L960,480 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M460,480 L460,250 A250,250 0 0 1 960,250 L960,480 Z"/></g>
+    <g filter="url(#liftOut)"><path filter="url(#linen)" fill="#efe9de" d="M510,480 L510,250 A200,200 0 0 1 910,250 L910,480 Z"/><path fill="url(#lt3)" d="M510,480 L510,250 A200,200 0 0 1 910,250 L910,480 Z" style="mix-blend-mode:overlay"/><path fill="url(#sheen)" d="M510,480 L510,250 A200,200 0 0 1 910,250 L910,480 Z"/></g>
     <g filter="url(#liftOut)"><image clip-path="url(#a4)" href="../assets/fog-sky-curved@2x.png" x="360" y="60" width="700" height="420" preserveAspectRatio="xMidYMid slice"/></g>
-    <g filter="url(#liftUp)"><rect filter="url(#linen)" x="0" y="480" width="1000" height="100" fill="#f1ece4"/></g>
+    <g filter="url(#liftUp)"><rect filter="url(#linen)" x="0" y="480" width="1000" height="100" fill="#e6ddce"/><rect x="0" y="480" width="1000" height="100" fill="url(#lt0)" style="mix-blend-mode:overlay"/></g>
     <rect width="1000" height="580" filter="url(#grain)"/>
   </svg>
   <div class="shadow" style="left:625px;top:468px;width:170px;height:26px"></div>
