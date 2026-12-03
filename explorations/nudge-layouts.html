@@ -1,0 +1,77 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Nudge Layouts</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#123a63;--wall:#f2f0eb;--counter:#e4e0d8}
+*{box-sizing:border-box;margin:0}
+body{background:#ececec;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px}
+.grid{display:grid;grid-template-columns:repeat(2,1000px);gap:40px}
+.tag{font:700 13px Inter,sans-serif;letter-spacing:.12em;color:#888;margin:0 0 10px 4px}
+.card{position:relative;width:1000px;height:580px;border-radius:14px;overflow:hidden;background:#f6f6f6}
+.abs{position:absolute}
+.sky{background:url(../assets/fog-sky-curved@2x.png) center/cover;filter:saturate(1.2) contrast(1.06)}
+.title{font-weight:800;font-size:54px;letter-spacing:-.035em;color:var(--navy);line-height:1}
+.sub{font-weight:600;font-size:15px;letter-spacing:.14em;color:var(--navy);opacity:.7}
+.bottle{position:absolute;background:url(../assets/cedrus-bottle-cutout.png) center bottom/contain no-repeat}
+.shadow{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(30,40,55,.38),rgba(30,40,55,0));}
+</style></head><body><div class="grid">
+
+<!-- V1: arched window, product on the sill -->
+<div><p class="tag">V1</p><div class="card" style="background:var(--wall)">
+  <div class="abs sky" style="left:480px;top:56px;width:400px;height:400px;border-radius:200px 200px 0 0"></div>
+  <div class="abs" style="left:480px;top:56px;width:400px;height:400px;border-radius:200px 200px 0 0;box-shadow:inset 0 0 0 10px #fff,inset 0 14px 24px rgba(0,0,0,.08)"></div>
+  <div class="abs" style="left:0;right:0;top:456px;bottom:0;background:var(--counter);box-shadow:inset 0 2px 0 #fff"></div>
+  <div class="shadow" style="left:600px;top:446px;width:170px;height:26px"></div>
+  <div class="bottle" style="left:590px;top:140px;width:190px;height:320px"></div>
+  <div class="abs title" style="left:56px;top:150px">Project<br>Nudge</div>
+  <div class="abs sub" style="left:58px;top:282px">XXX</div>
+</div></div>
+
+<!-- V2: sky with convex countertop the product stands on -->
+<div><p class="tag">V2</p><div class="card">
+  <div class="abs sky" style="inset:0"></div>
+  <svg class="abs" style="left:0;top:0" width="1000" height="580" viewBox="0 0 1000 580">
+    <path d="M0,470 Q500,400 1000,470 L1000,580 L0,580 Z" fill="var(--counter)"/>
+    <path d="M0,470 Q500,400 1000,470" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/>
+  </svg>
+  <div class="shadow" style="left:690px;top:422px;width:190px;height:30px"></div>
+  <div class="bottle" style="left:680px;top:80px;width:210px;height:358px"></div>
+  <div class="abs title" style="left:56px;top:64px;color:#fff">Project Nudge</div>
+  <div class="abs sub" style="left:58px;top:134px;color:#fff;opacity:.85">XXX</div>
+</div></div>
+
+<!-- V3: wave-topped sky with a laundry line -->
+<div><p class="tag">V3</p><div class="card">
+  <svg class="abs" style="left:0;top:0" width="1000" height="580" viewBox="0 0 1000 580">
+    <defs><clipPath id="w3"><path d="M0,250 C220,215 420,205 620,222 C780,236 900,232 1000,212 L1000,580 L0,580 Z"/></clipPath>
+      <pattern id="skyimg" patternUnits="userSpaceOnUse" width="1000" height="580"><image href="../assets/fog-sky-curved@2x.png" width="1000" height="580" preserveAspectRatio="xMidYMid slice" style="filter:saturate(1.2) contrast(1.06)"/></pattern>
+      <linearGradient id="cloth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3e8ee"/></linearGradient></defs>
+    <rect width="1000" height="580" fill="url(#skyimg)" clip-path="url(#w3)"/>
+    <path d="M-10,300 Q420,380 1010,300" fill="none" stroke="#fff" stroke-width="2" opacity=".9"/>
+    <filter id="ds"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#2b4a70" flood-opacity=".18"/></filter>
+    <g filter="url(#ds)">
+      <path d="M140,326 Q200,336 262,343 L258,478 Q200,486 136,474 Z" fill="url(#cloth)"/>
+      <rect x="138" y="448" width="122" height="7" fill="#123a63" opacity=".85" transform="skewY(2)" transform-origin="140 448"/>
+      <path d="M360,350 Q430,354 510,348 L512,470 Q436,480 358,470 Z" fill="url(#cloth)"/>
+      <rect x="358" y="446" width="153" height="7" fill="#123a63" opacity=".85"/>
+    </g>
+    <g fill="#d9c6a5"><rect x="160" y="318" width="7" height="20" rx="2"/><rect x="236" y="328" width="7" height="20" rx="2"/><rect x="380" y="343" width="7" height="20" rx="2"/><rect x="486" y="341" width="7" height="20" rx="2"/></g>
+  </svg>
+  <div class="bottle" style="left:745px;top:96px;width:200px;height:440px"></div>
+  <div class="abs title" style="left:56px;top:84px">Project Nudge</div>
+  <div class="abs sub" style="left:58px;top:152px">XXX</div>
+</div></div>
+
+<!-- V4: sky over a bold colour-block base with a gentle curve -->
+<div><p class="tag">V4</p><div class="card">
+  <div class="abs sky" style="inset:0"></div>
+  <svg class="abs" style="left:0;top:0" width="1000" height="580" viewBox="0 0 1000 580">
+    <path d="M0,420 Q500,490 1000,420 L1000,580 L0,580 Z" fill="#123a63"/>
+  </svg>
+  <div class="shadow" style="left:690px;top:438px;width:190px;height:30px;background:radial-gradient(closest-side,rgba(5,20,40,.55),rgba(5,20,40,0))"></div>
+  <div class="bottle" style="left:680px;top:90px;width:210px;height:362px"></div>
+  <div class="abs title" style="left:56px;top:478px;color:#fff;font-size:46px">Project Nudge</div>
+  <div class="abs sub" style="left:58px;top:64px;color:#fff;opacity:.9">XXX</div>
+</div></div>
+
+</div></body></html>
