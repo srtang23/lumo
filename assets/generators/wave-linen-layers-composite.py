@@ -3,8 +3,10 @@ from PIL import Image, ImageDraw, ImageFilter
 cl=Image.open(sys.argv[1]).convert('RGBA');W,H=cl.size;k=W/1800
 y=np.linspace(0,1,H)[:,None,None];x=np.linspace(0,1,W)[None,:,None]
 sky=np.array([136,175,214],np.float32)*(1-y**.8)+np.array([196,216,230],np.float32)*y**.8
-sky=sky+8*np.exp(-(((x-.2)/.45)**2+((y-.3)/.4)**2))
-sky=np.broadcast_to(sky,(H,W,3)).copy()
+_=0*np.exp(-(((x-.2)/.45)**2+((y-.3)/.4)**2))
+sk=Image.open('assets/fog-sky-background@4x.png').convert('RGB');sw,sh_=sk.size
+sc=max(W/sw,H/sh_);sk=sk.resize((round(sw*sc),round(sh_*sc)),Image.LANCZOS).crop((0,0,W,H))
+sky=np.asarray(sk,np.float32)
 c=np.asarray(cl,np.float32)/255;a=c[...,3:]
 # soft glow under the fabric: light passing through the cloth
 glow=np.asarray(Image.fromarray((a[...,0]*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(40*k)),np.float32)[...,None]/255
