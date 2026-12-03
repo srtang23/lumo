@@ -101,10 +101,10 @@
   </filter>
 </defs>
 
-<g id="background"><image href="../assets/linen-curtain-background.png" width="800" height="1000"/></g>
+<g id="background"><image href="../assets/linen-sky-background.png" width="800" height="1000"/></g>
 
 <!-- BOTTLE -->
-<g>
+<g transform="translate(250,70)">
   <!-- soft shadow of linen on bottle side handled later; body -->
   <path d="M175,400 Q175,340 235,330 L425,330 Q485,340 485,400 L485,1010 L175,1010 Z" fill="url(#glass)"/>
   <g clip-path="url(#bodyClip)">
@@ -148,7 +148,7 @@
 </g>
 
 <!-- FLAX FLOWERS on the shoulder -->
-<g>
+<g transform="translate(250,70)">
   <path d="M120,420 C150,370 190,330 230,300" stroke="#6f8f4e" stroke-width="3" fill="none"/>
   <path d="M150,372 C130,350 118,330 112,300" stroke="#6f8f4e" stroke-width="2.4" fill="none"/>
   <path d="M175,345 C165,320 168,300 180,282" stroke="#6f8f4e" stroke-width="2" fill="none"/>
@@ -159,7 +159,7 @@
 </g>
 
 <!-- airy mist drifting from the nozzle -->
-<g filter="url(#blur14)" fill="#fff">
+<g filter="url(#blur14)" fill="#fff" transform="translate(250,70)" opacity="0">
   <ellipse cx="470" cy="205" rx="70" ry="22" opacity=".45"/>
   <ellipse cx="560" cy="190" rx="90" ry="30" opacity=".3"/>
   <ellipse cx="660" cy="170" rx="100" ry="34" opacity=".18"/>
