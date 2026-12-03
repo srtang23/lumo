@@ -1,0 +1,115 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fog Layouts</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@700&family=Merriweather:wght@700&family=Outfit:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fbf3e4;--slate:#2c3f48}
+*{box-sizing:border-box;margin:0}
+body{background:#ececec;font-family:Inter,Helvetica,Arial,sans-serif;padding:40px}
+.grid{display:grid;grid-template-columns:repeat(2,1008px);gap:40px}
+.tag{font:700 13px Inter,sans-serif;letter-spacing:.12em;color:#888;margin:0 0 10px 4px}
+.card{position:relative;width:1008px;height:560px;border-radius:14px;overflow:hidden}
+.card svg{position:absolute;inset:0;width:100%;height:100%}
+.prod{position:absolute;left:740px;top:110px;width:150px;height:340px;border-radius:10px;background:rgba(255,255,255,.92);
+  box-shadow:0 30px 50px -20px rgba(40,60,75,.3),0 2px 6px rgba(40,60,75,.08);display:grid;place-items:center}
+.prod::after{content:"";width:46px;height:46px;border-radius:50%;border:1.5px dashed #b9c4d2}
+.abs{position:absolute}
+.serif{font-family:Merriweather,Georgia,serif;font-weight:700}
+.round{font-family:Outfit,Helvetica,sans-serif;font-weight:500;color:var(--slate)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#6f97c6"/><stop offset=".55" stop-color="#8eafd6"/><stop offset="1" stop-color="#b3c6e0"/></linearGradient>
+  <linearGradient id="overcast" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#a9bccb"/><stop offset=".6" stop-color="#c3d0d9"/><stop offset="1" stop-color="#dde5ea"/></linearGradient>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .06 0"/></filter>
+
+  <path id="back" d="M380,560 C420,470 470,380 560,330 C650,280 720,300 800,250 C880,200 930,140 1008,110 L1008,560 Z"/>
+  <path id="front" d="M300,560 C360,500 420,430 520,400 C640,365 700,390 790,340 C880,290 940,250 1008,240 L1008,560 Z"/>
+  <filter id="b40" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="40"/></filter>
+  <filter id="b24" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="24"/></filter>
+  <filter id="b10" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+  <mask id="mSoft" maskUnits="userSpaceOnUse" x="0" y="0" width="1008" height="560">
+    <use href="#back" fill="#9a9a9a" filter="url(#b40)"/><use href="#front" fill="#fff" filter="url(#b40)"/></mask>
+  <mask id="mEdge" maskUnits="userSpaceOnUse" x="0" y="0" width="1008" height="560">
+    <use href="#back" fill="#bbb" filter="url(#b10)"/><use href="#front" fill="#fff" filter="url(#b24)"/></mask>
+  <!-- fade for full-wash variant: bright band along sweep, fog everywhere -->
+  <mask id="mWash" maskUnits="userSpaceOnUse" x="0" y="0" width="1008" height="560">
+    <rect width="1008" height="560" fill="#555"/><use href="#back" fill="#fff" filter="url(#b40)"/></mask>
+
+  <!-- volumetric cloud: lit turbulence, blue-grey shadows, white tops -->
+  <filter id="cloud" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".0045 .011" numOctaves="4" seed="4" result="n"/>
+    <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="h0"/><feGaussianBlur in="h0" stdDeviation="4" result="h"/>
+    <feDiffuseLighting in="h" surfaceScale="14" diffuseConstant="1.15" lighting-color="#fff" result="lit"><feDistantLight azimuth="270" elevation="48"/></feDiffuseLighting>
+    <feColorMatrix in="lit" values=".26 0 0 0 .74  .22 0 0 0 .78  .18 0 0 0 .82  0 0 0 0 1" result="tint"/>
+    <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.8 0 0 0 -.62" result="a"/>
+    <feComposite in="tint" in2="a" operator="in"/>
+  </filter>
+  <filter id="cloud2" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".003 .008" numOctaves="4" seed="9" result="n"/>
+    <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="h0"/><feGaussianBlur in="h0" stdDeviation="4" result="h"/>
+    <feDiffuseLighting in="h" surfaceScale="12" diffuseConstant="1.1" lighting-color="#fff" result="lit"><feDistantLight azimuth="270" elevation="50"/></feDiffuseLighting>
+    <feColorMatrix in="lit" values=".24 0 0 0 .76  .2 0 0 0 .8  .16 0 0 0 .84  0 0 0 0 1" result="tint"/>
+    <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.2 0 0 0 -.45" result="a"/>
+    <feComposite in="tint" in2="a" operator="in"/>
+  </filter>
+  <!-- rolling ridge for M3: displace the sweep edge -->
+  <filter id="billow" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="4" seed="2" result="t"/>
+    <feDisplacementMap in="SourceGraphic" in2="t" scale="70" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur in="d" stdDeviation="5"/>
+  </filter>
+</defs></svg>
+
+<div class="grid">
+
+<!-- M1: blue sky, volumetric fog bank in the sweep -->
+<div><p class="tag">M1</p><div class="card"><svg viewBox="0 0 1008 560">
+  <rect width="1008" height="560" fill="url(#haze)"/><rect width="1008" height="560" filter="url(#grain)"/>
+  <g mask="url(#mSoft)"><rect width="1008" height="560" fill="#e8eef3" opacity=".75"/>
+    <rect x="-30" y="-30" width="1068" height="620" filter="url(#cloud)"/></g>
+</svg>
+  <div class="abs serif" style="left:48px;top:64px;color:var(--cream);font-size:26px">A Sense of Occasion</div>
+  <div class="abs serif" style="left:48px;top:104px;color:rgba(251,243,228,.75);font-size:20px">Beyond the Quick Fix</div>
+  <div class="abs" style="left:48px;bottom:44px;color:#6f8597;font-weight:700;font-size:16px;letter-spacing:.14em">BLUE SKY</div>
+  <div class="prod"></div></div></div>
+
+<!-- M2: overcast palette, slate type -->
+<div><p class="tag">M2</p><div class="card"><svg viewBox="0 0 1008 560">
+  <rect width="1008" height="560" fill="url(#overcast)"/>
+  <rect x="-30" y="-30" width="1068" height="620" filter="url(#cloud2)" opacity=".45"/>
+  <g mask="url(#mSoft)"><rect width="1008" height="560" fill="#eef2f5" opacity=".8"/>
+    <rect x="-30" y="-30" width="1068" height="620" filter="url(#cloud)"/></g>
+  <rect width="1008" height="560" filter="url(#grain)"/>
+</svg>
+  <div class="abs round" style="left:48px;top:58px;font-size:34px;line-height:1.1">a sense of occasion.</div>
+  <div class="abs round" style="left:48px;top:104px;font-size:18px;font-weight:400;opacity:.8">beyond the quick fix</div>
+  <div class="abs round" style="left:48px;bottom:44px;font-size:15px;letter-spacing:.16em">BLUE SKY</div>
+  <div class="prod"></div></div></div>
+
+<!-- M3: rolling cloud ridge along the sweep edge -->
+<div><p class="tag">M3</p><div class="card"><svg viewBox="0 0 1008 560">
+  <rect width="1008" height="560" fill="url(#haze)"/><rect width="1008" height="560" filter="url(#grain)"/>
+  <g filter="url(#billow)"><path d="M380,600 L380,560 C420,470 470,380 560,330 C650,280 720,300 800,250 C880,200 930,140 1008,110 L1090,80 L1090,600 Z" fill="#dfe7ee" opacity=".7"/><path d="M260,600 L300,560 C360,500 420,430 520,400 C640,365 700,390 790,340 C880,290 940,250 1008,240 L1090,225 L1090,600 Z" fill="#f3f6f8"/></g>
+  <g mask="url(#mEdge)"><rect x="-30" y="-30" width="1068" height="620" filter="url(#cloud)"/></g>
+  <use href="#front" fill="#fff" opacity=".35" filter="url(#b40)"/>
+</svg>
+  <div class="abs serif" style="left:48px;top:64px;color:var(--cream);font-size:26px">A Sense of Occasion</div>
+  <div class="abs serif" style="left:48px;top:104px;color:rgba(251,243,228,.75);font-size:20px">Beyond the Quick Fix</div>
+  <div class="abs" style="left:48px;bottom:44px;color:var(--cream);font-weight:700;font-size:16px;letter-spacing:.14em">BLUE SKY</div>
+  <div class="prod"></div></div></div>
+
+<!-- M4: full fog wash, sweep as the brightest band -->
+<div><p class="tag">M4</p><div class="card"><svg viewBox="0 0 1008 560">
+  <rect width="1008" height="560" fill="url(#overcast)"/>
+  <g mask="url(#mWash)"><rect x="-30" y="-30" width="1068" height="620" filter="url(#cloud2)"/></g>
+  <g mask="url(#mSoft)"><rect width="1008" height="560" fill="#f4f7f9" opacity=".6"/></g>
+  <rect width="1008" height="560" filter="url(#grain)"/>
+</svg>
+  <div class="abs round" style="left:48px;bottom:70px;font-size:34px;line-height:1.1">a sense of occasion.</div>
+  <div class="abs round" style="left:48px;bottom:44px;font-size:16px;font-weight:400;opacity:.8">beyond the quick fix</div>
+  <div class="abs round" style="left:48px;top:48px;font-size:15px;letter-spacing:.16em">BLUE SKY</div>
+  <div class="prod"></div></div></div>
+
+</div></body></html>
