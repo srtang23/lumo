@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><style>*{margin:0}body{background:transparent}</style></head><body>
+<script src="three.min.js"></script>
+<script>
+const Q=new URLSearchParams(location.search);const W=+(Q.get("w")||2000),H=+(Q.get("h")||1160),MODE=Q.get("mode")||"table";
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+r.setSize(W,H);r.setClearColor(0,0);document.body.appendChild(r.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(30,W/H,.1,60);cam.position.set(0,MODE==="table"?1.3:1.0,8);cam.lookAt(0,-.5,0);
+const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,
+  uniforms:{L:{value:new THREE.Vector3(-.55,.6,.6).normalize()}},
+  vertexShader:`varying vec3 vN;varying vec2 vUv;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);vUv=uv;gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform vec3 L;varying vec3 vN;varying vec2 vUv;varying vec3 vV;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+  float crink(vec2 p){float h=0.,a=.5;for(int k=0;k<5;k++){h+=a*(1.-abs(noise(p)*2.-1.));p=p*2.03+vec2(3.1,1.7);a*=.5;}return h;}
+  void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
+   vec2 q=vUv*vec2(26.,70.);float e=.02;
+   float h=crink(q),hx=crink(q+vec2(e,0.)),hy=crink(q+vec2(0.,e));
+   float slope=((hx-h)*-.55+(hy-h)*.6)/e;                     // crinkles lit from upper left
+   float weave=noise(vUv*vec2(900.,900.))*.5+noise(vUv*vec2(1800.,600.))*.5;
+   float ndl=dot(n,L);float diff=clamp(ndl*.55+.45,0.,1.);
+   float back=clamp(-ndl,0.,1.);
+   vec3 shadowC=vec3(.80,.78,.74),litC=vec3(.99,.975,.94);
+   vec3 c=mix(shadowC,litC,smoothstep(.1,.95,diff));
+   c*=1.+.035*slope;c*=.985+.03*weave;
+   c+=vec3(1.,.97,.9)*back*.05;
+   float fres=pow(1.-abs(dot(n,vV)),3.);c=mix(c,c*.93,fres*.6);
+   gl_FragColor=vec4(c,1.);}`});
+
+const NU=420,NV=260,pos=[],uvs=[],idx=[];
+for(let i=0;i<=NU;i++)for(let j=0;j<=NV;j++){const u=i/NU,v=j/NV;let x,y,z;
+  if(MODE==="table"){ // linen cloth over a table: flat top with soft rumples, then draping down over a curved front edge
+    x=-5.5+11*u; const s=v*3.6;                           // distance from back toward viewer along the cloth
+    const edge=2.2+.25*Math.sin(.5*x);                     // gently curved table edge
+    const rump=.08*Math.sin(1.7*x+2*s)+.05*Math.sin(3.3*x-1.4*s+1)+.12*Math.exp(-((x-1.6)**2)/1.2)*Math.sin(2.6*s+.5)+.03*Math.sin(6.1*x+3.7*s);
+    if(s<edge){y=-1.25+rump;z=-1.6+s;}
+    else{const d=s-edge;const fold=.16*d*Math.sin(2.6*x+1)+.08*d*Math.sin(5.1*x+.4)+.04*d*Math.sin(9.3*x);y=-1.25-d*.98;z=-1.6+edge+.18*Math.tanh(d*4)+fold;}
+  }else{ // rolling linen dunes: a soft crest sweeping across, folds radiating
+    x=-5.5+11*u; z=-2.2+6.2*v;
+    const crest=-.3+.45*Math.sin(.45*x+.6);
+    y=-1.75+.62*Math.exp(-((z-crest)**2)/.55)*(0.75+.25*Math.sin(.7*x+1.3))
+      +.15*Math.sin(2.1*x+1.6*z)+.09*Math.sin(3.7*x-2.3*z+1)+.04*Math.sin(7.3*x+3.1*z)
+      +.25*Math.exp(-((z-1.4)**2)/.4)*Math.sin(.9*x-.4);
+  }
+  pos.push(x,y,z);uvs.push(u*6,v*2.2);}
+for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const a=i*(NV+1)+j,b=a+1,c=(i+1)*(NV+1)+j,d=c+1;idx.push(a,b,c,b,d,c);}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(idx);g.computeVertexNormals();
+scene.add(new THREE.Mesh(g,mat));r.render(scene,cam);document.title='done';
+</script></body></html>
