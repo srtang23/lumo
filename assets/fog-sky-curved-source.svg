@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1008 640" width="1008" height="640">
+<defs>
+  <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#6f97c6"/><stop offset=".55" stop-color="#8eafd6"/><stop offset="1" stop-color="#b3c6e0"/></linearGradient>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .06 0"/></filter>
+  <path id="back" d="M380,560 C420,470 470,380 560,330 C650,280 720,300 800,250 C880,200 930,140 1008,110 L1008,720 L250,720 Z"/>
+  <path id="front" d="M300,560 C360,500 420,430 520,400 C640,365 700,390 790,340 C880,290 940,250 1008,240 L1008,720 L250,720 Z"/>
+  <filter id="b40" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="40"/></filter>
+  <mask id="mSoft" maskUnits="userSpaceOnUse" x="0" y="0" width="1008" height="640">
+    <use href="#back" fill="#9a9a9a" filter="url(#b40)"/><use href="#front" fill="#fff" filter="url(#b40)"/></mask>
+  <mask id="mWash" maskUnits="userSpaceOnUse" x="0" y="0" width="1008" height="640">
+    <rect width="1008" height="640" fill="#555"/><use href="#back" fill="#fff" filter="url(#b40)"/></mask>
+  <filter id="cloud2" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".003 .008" numOctaves="4" seed="9" result="n"/>
+    <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="h0"/><feGaussianBlur in="h0" stdDeviation="4" result="h"/>
+    <feDiffuseLighting in="h" surfaceScale="12" diffuseConstant="1.1" lighting-color="#fff" result="lit"><feDistantLight azimuth="270" elevation="50"/></feDiffuseLighting>
+    <feColorMatrix in="lit" values=".24 0 0 0 .76  .2 0 0 0 .8  .16 0 0 0 .84  0 0 0 0 1" result="tint"/>
+    <feColorMatrix in="n" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.2 0 0 0 -.45" result="a"/>
+    <feComposite in="tint" in2="a" operator="in"/>
+  </filter>
+</defs>
+<rect width="1008" height="640" fill="url(#haze)"/>
+<g mask="url(#mWash)"><rect x="-30" y="-30" width="1068" height="760" filter="url(#cloud2)"/></g>
+<g mask="url(#mSoft)"><rect width="1008" height="640" fill="#f4f7f9" opacity=".6"/></g>
+<rect width="1008" height="640" filter="url(#grain)"/>
+</svg>
